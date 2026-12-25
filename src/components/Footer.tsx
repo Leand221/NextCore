@@ -1,0 +1,95 @@
+interface FooterProps {
+  supportEmail: string;
+  onNavigateHome: (sectionId?: string) => void;
+  onBuyClick: () => void;
+  onTrialPageClick: () => void;
+  onLookupClick: () => void;
+}
+
+export function Footer({
+  supportEmail,
+  onNavigateHome,
+  onBuyClick,
+  onTrialPageClick,
+  onLookupClick,
+}: FooterProps) {
+  return (
+    <footer className="bg-white border-t border-slate-200 py-12">
+      <div className="max-w-6xl mx-auto px-5 sm:px-8 flex flex-col md:flex-row md:items-center justify-between gap-8">
+        <div>
+          <span
+            className="text-lg font-extrabold tracking-tight text-[#0B1120]"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            NextCore PDV
+          </span>
+          <p className="mt-1.5 text-sm text-slate-500">
+            Frente de caixa, estoque, financeiro DRE e bot WhatsApp para o varejo.
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            Suporte: {supportEmail}
+          </p>
+        </div>
+
+        <nav className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-slate-600">
+          <a
+            href="/#recursos"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigateHome('recursos');
+            }}
+            className="hover:text-[#0B1120] transition-colors"
+          >
+            Recursos
+          </a>
+          <a
+            href="/#telas"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigateHome('telas');
+            }}
+            className="hover:text-[#0B1120] transition-colors"
+          >
+            Telas
+          </a>
+          <a
+            href="/#preco"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigateHome('preco');
+            }}
+            className="hover:text-[#0B1120] transition-colors"
+          >
+            Preço
+          </a>
+          <button
+            type="button"
+            onClick={onTrialPageClick}
+            className="hover:text-[#0B1120] transition-colors cursor-pointer"
+          >
+            Teste 15 dias
+          </button>
+          <button
+            type="button"
+            onClick={onBuyClick}
+            className="hover:text-[#0B1120] transition-colors cursor-pointer"
+          >
+            Comprar
+          </button>
+          <button
+            type="button"
+            onClick={onLookupClick}
+            className="hover:text-[#0B1120] transition-colors cursor-pointer"
+          >
+            Recuperar licença
+          </button>
+        </nav>
+      </div>
+
+      <div className="max-w-6xl mx-auto px-5 sm:px-8 mt-8 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-500">
+        <span>© {new Date().getFullYear()} NextCore Sistemas. Todos os direitos reservados.</span>
+        <span>Pagamento processado com segurança via Mercado Pago.</span>
+      </div>
+    </footer>
+  );
+}

@@ -3,6 +3,7 @@ import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { ScreensShowcase } from './components/ScreensShowcase';
 import { CapabilitiesBento } from './components/CapabilitiesBento';
+import { SavingsCalculator } from './components/SavingsCalculator';
 import { PricingSection } from './components/PricingSection';
 import { FaqSection } from './components/FaqSection';
 import { Footer } from './components/Footer';
@@ -105,6 +106,7 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
       <Navbar
+        darkTop={route === '/'}
         onNavigateHome={navigateHome}
         onBuyClick={() => navigateTo('/comprar', null)}
       />
@@ -140,6 +142,8 @@ export default function App() {
             />
 
             <CapabilitiesBento />
+
+            <SavingsCalculator onBuyClick={() => navigateTo('/comprar', null)} />
 
             <PricingSection
               mercadoPagoConfigured={config.mercadoPagoConfigured}

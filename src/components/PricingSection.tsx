@@ -80,7 +80,13 @@ export function PricingSection({
           </div>
 
           {/* Lifetime License card */}
-          <div className="lg:col-span-7 rounded-2xl bg-[#0B1120] border border-slate-800 p-7 sm:p-9 text-white flex flex-col justify-between">
+          <div
+            className="lg:col-span-7 rounded-2xl bg-[#070B14] border border-slate-800 p-7 sm:p-9 text-white flex flex-col justify-between shadow-[0_24px_60px_-28px_rgba(7,11,20,0.65)]"
+            style={{
+              backgroundImage:
+                'radial-gradient(ellipse 60% 50% at 90% 10%, rgba(79, 70, 229, 0.24), transparent 70%)',
+            }}
+          >
             <div>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-xl font-bold tracking-wide">Licença Vitalícia</h3>

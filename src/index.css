@@ -5,9 +5,11 @@
   --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --color-ink: #0F172A;
+  --color-obsidian: #070B14;
   --color-navy: #0B1120;
   --color-navy-soft: #141C30;
   --color-brand: #4338CA;
+  --color-brand-bright: #4F46E5;
   --color-brand-hover: #3730A3;
   --color-emerald-brand: #059669;
 }
@@ -39,4 +41,56 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes panelFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-panel-in {
+  animation: panelFadeIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Custom accessible range slider */
+input[type="range"].nc-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: #E2E8F0;
+  outline: none;
+}
+
+input[type="range"].nc-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #4338CA;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(67, 56, 202, 0.35);
+  cursor: pointer;
+  transition: transform 150ms ease;
+}
+
+input[type="range"].nc-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
+}
+
+input[type="range"].nc-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #4338CA;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(67, 56, 202, 0.35);
+  cursor: pointer;
 }

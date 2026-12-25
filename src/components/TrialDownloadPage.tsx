@@ -55,31 +55,14 @@ export function TrialDownloadPage({
               </div>
 
               <a
-                href="/api/download/trial"
-                download
+                href="https://www.youtube.com/watch?v=IkjadxxyGVU&list=RDIkjadxxyGVU&start_radio=1"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="w-full inline-flex items-center justify-center gap-2.5 py-4 px-6 text-base font-semibold text-white bg-[#4338CA] hover:bg-[#3730A3] rounded-xl transition-colors"
               >
                 <Download className="w-5 h-5" />
-                <span>
-                  {hasBinaryInstaller
-                    ? 'Baixar programa teste agora (.exe)'
-                    : 'Baixar programa teste (15 dias)'}
-                </span>
+                <span>Baixar programa teste (15 dias)</span>
               </a>
-
-              {!hasBinaryInstaller && (
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Configuração pendente para envio do executável: defina{' '}
-                  <code className="font-mono bg-slate-100 px-1 rounded">
-                    TRIAL_INSTALLER_DOWNLOAD_URL
-                  </code>{' '}
-                  nos Secrets ou coloque{' '}
-                  <code className="font-mono bg-slate-100 px-1 rounded">
-                    NextCore-PDV-Teste-Setup.exe
-                  </code>{' '}
-                  na pasta <code className="font-mono bg-slate-100 px-1 rounded">installers/</code>.
-                </p>
-              )}
 
               <div className="pt-5 border-t border-slate-100 space-y-3">
                 <p className="text-xs font-semibold text-slate-500">Como instalar em 3 passos</p>

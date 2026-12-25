@@ -42,16 +42,46 @@ export function CheckoutPage({
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedKey, setCopiedKey] = useState(false);
 
+  const readJsonResponse = async (res: Response): Promise<{ ok: boolean; data: Record<string, unknown> | null; isHtml: boolean }> => {
+    const contentType = res.headers.get('content-type') || '';
+    const text = await res.text();
+    if (!text) {
+      return { ok: res.ok, data: null, isHtml: false };
+    }
+    if (contentType.includes('application/json') || text.trimStart().startsWith('{')) {
+      try {
+        return { ok: res.ok, data: JSON.parse(text) as Record<string, unknown>, isHtml: false };
+      } catch {
+        return { ok: res.ok, data: null, isHtml: false };
+      }
+    }
+    return { ok: res.ok, data: null, isHtml: true };
+  };
+
   const checkOrderStatus = useCallback(async (orderId: string, silent = false) => {
     if (!silent) setChecking(true);
     try {
       const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}/status`);
-      const data = await res.json();
-      if (!res.ok) {
-        if (!silent) setError(data.error || 'Não foi possível verificar o pagamento.');
+      const parsed = await readJsonResponse(res);
+      if (parsed.isHtml || !parsed.data) {
+        if (!silent) {
+          setError(
+            `O servidor de pagamentos respondeu de forma inesperada (HTTP ${res.status}). Verifique se o Node.js (server.js) está ativo na Hostinger.`
+          );
+        }
         return;
       }
-      setOrder(data as OrderResponse);
+      if (!parsed.ok) {
+        if (!silent) {
+          setError(
+            typeof parsed.data.error === 'string'
+              ? parsed.data.error
+              : 'Não foi possível verificar o pagamento.'
+          );
+        }
+        return;
+      }
+      setOrder(parsed.data as unknown as OrderResponse);
     } catch {
       if (!silent) setError('Erro de conexão ao consultar o status do pagamento.');
     } finally {
@@ -105,12 +135,28 @@ export function CheckoutPage({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, businessName, email, phone, document }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Erro ao iniciar pagamento. Verifique os dados.');
+      const parsed = await readJsonResponse(res);
+      if (parsed.isHtml) {
+        setError(
+          res.status === 404 || res.status === 405
+            ? `A rota ${endpoint} não respondeu (HTTP ${res.status}). Na Hostinger, o site precisa rodar como aplicativo Node.js com Entry file "server.js" e Start command "npm start" (não apenas pasta estática dist).`
+            : `O servidor retornou uma página HTML inesperada (HTTP ${res.status}). Confira os logs do Node.js na Hostinger.`
+        );
         return;
       }
-      setOrder(data as OrderResponse);
+      if (!parsed.data) {
+        setError(`Resposta vazia ou inválida do servidor de pagamentos (HTTP ${res.status}).`);
+        return;
+      }
+      if (!parsed.ok) {
+        setError(
+          typeof parsed.data.error === 'string'
+            ? parsed.data.error
+            : 'Erro ao iniciar pagamento. Verifique os dados.'
+        );
+        return;
+      }
+      setOrder(parsed.data as unknown as OrderResponse);
     } catch {
       setError('Falha de rede ao conectar com o servidor de pagamentos.');
     } finally {

@@ -1,6 +1,6 @@
 {
   "name": "NextCore PDV",
-  "description": "Site oficial de vendas do NextCore PDV. Licença vitalícia por R$ 98,90 com liberação imediata via Mercado Pago e teste grátis por 15 dias.",
+  "description": "Site oficial de vendas do NextCore PDV. Licença vitalícia por R$ 1,00 com liberação imediata via Mercado Pago e teste grátis por 15 dias.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

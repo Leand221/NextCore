@@ -125,7 +125,7 @@ export function TrialDownloadPage({
               </div>
 
               <div className="flex items-baseline gap-2">
-                <span className="font-mono tabular-nums text-3xl font-semibold">R$ 98,90</span>
+                <span className="font-mono tabular-nums text-3xl font-semibold">R$ 1,00</span>
                 <span className="text-xs text-slate-400">pagamento único</span>
               </div>
 
@@ -145,7 +145,7 @@ export function TrialDownloadPage({
                 onClick={onGoToBuy}
                 className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-semibold text-white bg-[#4338CA] hover:bg-[#4F46E5] rounded-lg transition-colors cursor-pointer"
               >
-                <span>Ir para compra — R$ 98,90</span>
+                <span>Ir para compra — R$ 1,00</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

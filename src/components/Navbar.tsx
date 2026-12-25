@@ -131,7 +131,7 @@ export function Navbar({ darkTop = false, onNavigateHome, onBuyClick }: NavbarPr
             }}
             className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-[#4338CA] hover:bg-[#3730A3] rounded-lg transition-colors cursor-pointer"
           >
-            Comprar licença — R$ 98,90
+            Comprar licença — R$ 1,00
           </button>
         </div>
       )}

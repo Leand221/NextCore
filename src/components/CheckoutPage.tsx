@@ -17,14 +17,12 @@ import type { OrderResponse, PaymentMethod } from '../types';
 import { formatBrl } from '../data/productData';
 
 interface CheckoutPageProps {
-  mercadoPagoConfigured: boolean;
   initialOrderId?: string | null;
   onBackHome: () => void;
   onGoToTrial: () => void;
 }
 
 export function CheckoutPage({
-  mercadoPagoConfigured,
   initialOrderId,
   onBackHome,
   onGoToTrial,
@@ -39,7 +37,6 @@ export function CheckoutPage({
   const [order, setOrder] = useState<OrderResponse | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [simulating, setSimulating] = useState(false);
   const [error, setError] = useState('');
   const [copiedPix, setCopiedPix] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -121,27 +118,6 @@ export function CheckoutPage({
     }
   };
 
-  const handleDemoApprove = async () => {
-    if (!order) return;
-    setError('');
-    setSimulating(true);
-    try {
-      const res = await fetch(`/api/orders/${encodeURIComponent(order.orderId)}/simulate-approve`, {
-        method: 'POST',
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Não foi possível aprovar no modo de demonstração.');
-        return;
-      }
-      setOrder(data as OrderResponse);
-    } catch {
-      setError('Erro ao comunicar com o servidor.');
-    } finally {
-      setSimulating(false);
-    }
-  };
-
   const isPaid = order?.status === 'paid';
   const isRejectedOrCancelled =
     order?.status === 'rejected' || order?.status === 'cancelled' || order?.status === 'expired';
@@ -182,7 +158,7 @@ export function CheckoutPage({
               <div className="pt-4 border-t border-slate-800 flex items-baseline justify-between gap-4">
                 <span className="text-sm text-slate-300">Valor total</span>
                 <span className="font-mono tabular-nums text-3xl font-semibold text-white">
-                  R$ 98,90
+                  R$ 1,00
                 </span>
               </div>
 
@@ -215,17 +191,6 @@ export function CheckoutPage({
 
           {/* Right: Payment / Unlocked download card */}
           <div className="lg:col-span-7 rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm">
-            {!mercadoPagoConfigured && !isPaid && (
-              <div className="mb-5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
-                <strong>Modo de demonstração:</strong> configure{' '}
-                <code className="font-mono bg-amber-100 px-1 py-0.5 rounded">
-                  MERCADOPAGO_ACCESS_TOKEN
-                </code>{' '}
-                nos Secrets para cobrar via Mercado Pago real. Enquanto isso, você pode testar a
-                aprovação e a liberação do link abaixo.
-              </div>
-            )}
-
             {error && (
               <div className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-800">
                 {error}
@@ -367,12 +332,12 @@ export function CheckoutPage({
                   ) : paymentMethod === 'pix' ? (
                     <>
                       <QrCode className="w-4 h-4" />
-                      <span>Gerar QR Code Pix — R$ 98,90</span>
+                      <span>Gerar QR Code Pix — R$ 1,00</span>
                     </>
                   ) : (
                     <>
                       <CreditCard className="w-4 h-4" />
-                      <span>Pagar com Mercado Pago — R$ 98,90</span>
+                      <span>Pagar com Mercado Pago — R$ 1,00</span>
                     </>
                   )}
                 </button>
@@ -461,9 +426,9 @@ export function CheckoutPage({
                         <ExternalLink className="w-4 h-4" />
                       </a>
                     ) : (
-                      <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-lg p-3">
-                        O link do Checkout Pro será gerado quando{' '}
-                        <code className="font-mono">MERCADOPAGO_ACCESS_TOKEN</code> for configurado.
+                      <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-3">
+                        Não foi possível gerar o link do Checkout Pro. Volte e tente novamente ou
+                        escolha pagar com Pix.
                       </p>
                     )}
                   </div>
@@ -479,27 +444,6 @@ export function CheckoutPage({
                     <RefreshCw className={`w-4 h-4 ${checking ? 'animate-spin' : ''}`} />
                     <span>{checking ? 'Verificando...' : 'Já paguei, liberar meu download'}</span>
                   </button>
-
-                  {order.mode === 'demo' && !mercadoPagoConfigured && (
-                    <button
-                      type="button"
-                      onClick={() => void handleDemoApprove()}
-                      disabled={simulating}
-                      className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors cursor-pointer"
-                    >
-                      {simulating ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Aprovando demonstração...</span>
-                        </>
-                      ) : (
-                        <>
-                          <CheckCircle2 className="w-4 h-4" />
-                          <span>Simular pagamento aprovado (demonstração)</span>
-                        </>
-                      )}
-                    </button>
-                  )}
 
                   <button
                     type="button"

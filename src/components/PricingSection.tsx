@@ -1,7 +1,6 @@
 import { ArrowRight, Check, Download, KeyRound } from 'lucide-react';
 
 interface PricingSectionProps {
-  mercadoPagoConfigured: boolean;
   onBuyClick: () => void;
   onTrialPageClick: () => void;
   onLookupClick: () => void;
@@ -19,7 +18,6 @@ const INCLUDED_FEATURES = [
 ];
 
 export function PricingSection({
-  mercadoPagoConfigured,
   onBuyClick,
   onTrialPageClick,
   onLookupClick,
@@ -59,7 +57,7 @@ export function PricingSection({
                   'Download direto, sem chave e sem cadastro',
                   'Não exige cartão de crédito',
                   'Todos os módulos liberados por 15 dias',
-                  'Ative a vitalícia por R$ 98,90 quando quiser',
+                  'Ative a vitalícia por R$ 1,00 quando quiser',
                 ].map((item) => (
                   <div key={item} className="flex items-start gap-2.5 text-sm text-slate-700">
                     <Check className="w-4 h-4 mt-0.5 text-slate-500 shrink-0" />
@@ -97,7 +95,7 @@ export function PricingSection({
 
               <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="font-mono tabular-nums text-5xl font-semibold text-white">
-                  R$ 98,90
+                  R$ 1,00
                 </span>
                 <span className="text-sm text-slate-300">
                   uma única vez via Mercado Pago
@@ -105,9 +103,8 @@ export function PricingSection({
               </div>
 
               <p className="mt-2 text-sm text-slate-300">
-                {mercadoPagoConfigured
-                  ? 'Pagamento processado pelo Mercado Pago (Pix com liberação imediata ou cartão/boleto via Checkout Pro).'
-                  : 'Checkout integrado ao Mercado Pago (Pix e Checkout Pro). Atualmente em modo de demonstração até a chave do Mercado Pago ser configurada.'}
+                Pagamento processado com segurança pelo Mercado Pago (Pix com liberação imediata ou
+                cartão/boleto via Checkout Pro).
               </p>
 
               <div className="mt-7 pt-6 border-t border-slate-800 grid sm:grid-cols-2 gap-x-6 gap-y-3">

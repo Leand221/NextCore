@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
-import QRCode from 'qrcode';
 
 dotenv.config();
 
@@ -12,7 +11,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
-const LIFETIME_PRICE_BRL = 98.9;
+const LIFETIME_PRICE_BRL = 1;
 const TRIAL_DAYS = 15;
 const PRODUCT_NAME = 'NextCore PDV — Licença Vitalícia';
 const INSTALLER_FILENAME = 'NextCore-PDV-Setup.exe';
@@ -34,7 +33,7 @@ interface CustomerInfo {
 
 interface OrderRecord {
   orderId: string;
-  mode: 'mercadopago' | 'demo';
+  mode: 'mercadopago';
   paymentMethod: PaymentMethod;
   status: OrderStatus;
   amount: number;
@@ -550,8 +549,30 @@ async function startServer() {
     });
   });
 
-  // Create Pix payment via Mercado Pago (or clearly labeled demo preview when token is unset)
+  const isPublicHttpsUrl = (rawUrl: string): boolean => {
+    try {
+      const parsed = new URL(rawUrl);
+      const host = parsed.hostname.toLowerCase();
+      return (
+        parsed.protocol === 'https:' &&
+        host !== 'localhost' &&
+        host !== '127.0.0.1' &&
+        !host.endsWith('.local')
+      );
+    } catch {
+      return false;
+    }
+  };
+
+  // Create real Pix payment via Mercado Pago
   app.post('/api/checkout/pix', rateLimit(15, 60_000), async (req: Request, res: Response) => {
+    if (!isLiveMercadoPagoConfigured()) {
+      res.status(503).json({
+        error: 'Integração com Mercado Pago não configurada no servidor (defina MERCADOPAGO_ACCESS_TOKEN).',
+      });
+      return;
+    }
+
     const validated = validateCustomerInput(req.body as Record<string, unknown>, true);
     if (!validated.ok) {
       res.status(400).json({ error: validated.error });
@@ -563,120 +584,108 @@ async function startServer() {
     const nowIso = new Date().toISOString();
     const expiresIso = new Date(Date.now() + 30 * 60 * 1000).toISOString();
 
-    if (isLiveMercadoPagoConfigured()) {
-      try {
-        const token = getMpAccessToken();
-        const baseUrl = getAppBaseUrl(req);
-        const nameParts = customer.name.split(/\s+/);
-        const firstName = nameParts[0] || 'Cliente';
-        const lastName = nameParts.slice(1).join(' ') || 'NextCore';
+    try {
+      const token = getMpAccessToken();
+      const baseUrl = getAppBaseUrl(req);
+      const nameParts = customer.name.split(/\s+/);
+      const firstName = nameParts[0] || 'Cliente';
+      const lastName = nameParts.slice(1).join(' ') || 'NextCore';
 
-        const payload: Record<string, unknown> = {
-          transaction_amount: LIFETIME_PRICE_BRL,
-          description: PRODUCT_NAME,
-          payment_method_id: 'pix',
-          external_reference: orderId,
-          notification_url: `${baseUrl}/api/webhooks/mercadopago`,
-          date_of_expiration: expiresIso,
-          payer: {
-            email: customer.email,
-            first_name: firstName,
-            last_name: lastName,
-            ...(customer.document
-              ? {
-                  identification: {
-                    type: customer.document.length === 14 ? 'CNPJ' : 'CPF',
-                    number: customer.document,
-                  },
-                }
-              : {}),
-          },
-        };
+      const payload: Record<string, unknown> = {
+        transaction_amount: LIFETIME_PRICE_BRL,
+        description: PRODUCT_NAME,
+        payment_method_id: 'pix',
+        external_reference: orderId,
+        date_of_expiration: expiresIso,
+        ...(isPublicHttpsUrl(baseUrl)
+          ? { notification_url: `${baseUrl}/api/webhooks/mercadopago` }
+          : {}),
+        payer: {
+          email: customer.email,
+          first_name: firstName,
+          last_name: lastName,
+          ...(customer.document
+            ? {
+                identification: {
+                  type: customer.document.length === 14 ? 'CNPJ' : 'CPF',
+                  number: customer.document,
+                },
+              }
+            : {}),
+        },
+      };
 
-        const mpResponse = await fetch('https://api.mercadopago.com/v1/payments', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-            'X-Idempotency-Key': orderId,
-          },
-          body: JSON.stringify(payload),
+      const mpResponse = await fetch('https://api.mercadopago.com/v1/payments', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'X-Idempotency-Key': orderId,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const mpData = (await mpResponse.json()) as MercadoPagoPaymentResponse & {
+        message?: string;
+        cause?: unknown;
+      };
+      if (!mpResponse.ok) {
+        console.error('Mercado Pago Pix error:', mpResponse.status, mpData.message || '', mpData.cause || '');
+        res.status(502).json({
+          error:
+            'Não foi possível gerar a cobrança Pix no Mercado Pago. Confira os dados informados (e-mail e CPF/CNPJ) e tente novamente.',
         });
-
-        const mpData = (await mpResponse.json()) as MercadoPagoPaymentResponse & { message?: string };
-        if (!mpResponse.ok) {
-          console.error('Mercado Pago Pix error:', mpResponse.status, mpData.message || '');
-          res.status(502).json({
-            error: 'Não foi possível gerar a cobrança Pix no Mercado Pago. Verifique os dados informados (como e-mail e CPF/CNPJ) ou as credenciais do Mercado Pago.',
-          });
-          return;
-        }
-
-        const txData = mpData.point_of_interaction?.transaction_data;
-        const order: OrderRecord = {
-          orderId,
-          mode: 'mercadopago',
-          paymentMethod: 'pix',
-          status: mpData.status === 'approved' ? 'paid' : 'pending',
-          amount: LIFETIME_PRICE_BRL,
-          currency: 'BRL',
-          customer,
-          mpPaymentId: String(mpData.id),
-          pixQrCode: txData?.qr_code,
-          pixQrCodeBase64: txData?.qr_code_base64,
-          pixExpiresAt: mpData.date_of_expiration || expiresIso,
-          downloadCount: 0,
-          createdAt: nowIso,
-          updatedAt: nowIso,
-        };
-
-        if (order.status === 'paid') {
-          approveOrder(order, String(mpData.id));
-        }
-
-        store.orders.push(order);
-        saveStore(store);
-        res.status(201).json(serializeOrder(order));
-        return;
-      } catch (err) {
-        console.error('Falha de rede ao conectar no Mercado Pago:', err);
-        res.status(502).json({ error: 'Falha ao comunicar com o Mercado Pago. Tente novamente em instantes.' });
         return;
       }
+
+      const txData = mpData.point_of_interaction?.transaction_data;
+      if (!txData?.qr_code || !txData?.qr_code_base64) {
+        console.error('Mercado Pago Pix response missing QR code data:', mpData.id, mpData.status);
+        res.status(502).json({
+          error: 'O Mercado Pago não retornou o QR Code Pix. Verifique se a chave Pix está ativa na sua conta Mercado Pago.',
+        });
+        return;
+      }
+
+      const order: OrderRecord = {
+        orderId,
+        mode: 'mercadopago',
+        paymentMethod: 'pix',
+        status: mpData.status === 'approved' ? 'paid' : 'pending',
+        amount: LIFETIME_PRICE_BRL,
+        currency: 'BRL',
+        customer,
+        mpPaymentId: String(mpData.id),
+        pixQrCode: txData.qr_code,
+        pixQrCodeBase64: txData.qr_code_base64,
+        pixExpiresAt: mpData.date_of_expiration || expiresIso,
+        downloadCount: 0,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      if (order.status === 'paid') {
+        approveOrder(order, String(mpData.id));
+      }
+
+      store.orders.push(order);
+      saveStore(store);
+      res.status(201).json(serializeOrder(order));
+    } catch (err) {
+      console.error('Falha de rede ao conectar no Mercado Pago:', err);
+      res.status(502).json({ error: 'Falha ao comunicar com o Mercado Pago. Tente novamente em instantes.' });
     }
-
-    // Demo preview mode (only reachable when MERCADOPAGO_ACCESS_TOKEN is not configured)
-    const demoPixPayload = `00020126580014BR.GOV.BCB.PIX0136DEMO-NEXTCORE-${orderId}520400005303986540598.905802BR5916NEXTCORE SISTEMA6009SAO PAULO62150511${orderId}6304DEMO`;
-    const qrDataUrl = await QRCode.toDataURL(demoPixPayload, {
-      margin: 1,
-      width: 280,
-      color: { dark: '#0B1120', light: '#FFFFFF' },
-    });
-    const base64Only = qrDataUrl.replace(/^data:image\/png;base64,/, '');
-
-    const order: OrderRecord = {
-      orderId,
-      mode: 'demo',
-      paymentMethod: 'pix',
-      status: 'pending',
-      amount: LIFETIME_PRICE_BRL,
-      currency: 'BRL',
-      customer,
-      pixQrCode: demoPixPayload,
-      pixQrCodeBase64: base64Only,
-      pixExpiresAt: expiresIso,
-      downloadCount: 0,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    };
-
-    store.orders.push(order);
-    saveStore(store);
-    res.status(201).json(serializeOrder(order));
   });
 
-  // Create Checkout Pro preference (Card, Debit, Boleto, Pix)
+  // Create real Checkout Pro preference (Card, Debit, Boleto, Pix)
   app.post('/api/checkout/preference', rateLimit(15, 60_000), async (req: Request, res: Response) => {
+    if (!isLiveMercadoPagoConfigured()) {
+      res.status(503).json({
+        error: 'Integração com Mercado Pago não configurada no servidor (defina MERCADOPAGO_ACCESS_TOKEN).',
+      });
+      return;
+    }
+
     const validated = validateCustomerInput(req.body as Record<string, unknown>, true);
     if (!validated.ok) {
       res.status(400).json({ error: validated.error });
@@ -688,100 +697,93 @@ async function startServer() {
     const nowIso = new Date().toISOString();
     const baseUrl = getAppBaseUrl(req);
 
-    if (isLiveMercadoPagoConfigured()) {
-      try {
-        const token = getMpAccessToken();
-        const preferencePayload = {
-          items: [
-            {
-              id: 'nextcore-pdv-vitalicia',
-              title: PRODUCT_NAME,
-              description: 'Licença vitalícia com liberação imediata do instalador para Windows.',
-              quantity: 1,
-              currency_id: 'BRL',
-              unit_price: LIFETIME_PRICE_BRL,
-            },
-          ],
-          payer: {
-            name: customer.name,
-            email: customer.email,
+    try {
+      const token = getMpAccessToken();
+      const canAutoReturn = isPublicHttpsUrl(baseUrl);
+      const preferencePayload = {
+        items: [
+          {
+            id: 'nextcore-pdv-vitalicia',
+            title: PRODUCT_NAME,
+            description: 'Licença vitalícia com liberação imediata do instalador para Windows.',
+            quantity: 1,
+            currency_id: 'BRL',
+            unit_price: LIFETIME_PRICE_BRL,
           },
-          external_reference: orderId,
-          notification_url: `${baseUrl}/api/webhooks/mercadopago`,
-          back_urls: {
-            success: `${baseUrl}/comprar?order_id=${encodeURIComponent(orderId)}&mp_status=approved`,
-            pending: `${baseUrl}/comprar?order_id=${encodeURIComponent(orderId)}&mp_status=pending`,
-            failure: `${baseUrl}/comprar?order_id=${encodeURIComponent(orderId)}&mp_status=failure`,
-          },
-          auto_return: 'approved',
-          statement_descriptor: 'NEXTCORE PDV',
-        };
+        ],
+        payer: {
+          name: customer.name,
+          email: customer.email,
+        },
+        external_reference: orderId,
+        ...(canAutoReturn
+          ? {
+              notification_url: `${baseUrl}/api/webhooks/mercadopago`,
+              auto_return: 'approved',
+            }
+          : {}),
+        back_urls: {
+          success: `${baseUrl}/comprar?order_id=${encodeURIComponent(orderId)}&mp_status=approved`,
+          pending: `${baseUrl}/comprar?order_id=${encodeURIComponent(orderId)}&mp_status=pending`,
+          failure: `${baseUrl}/comprar?order_id=${encodeURIComponent(orderId)}&mp_status=failure`,
+        },
+        statement_descriptor: 'NEXTCORE PDV',
+      };
 
-        const mpResponse = await fetch('https://api.mercadopago.com/checkout/preferences', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(preferencePayload),
+      const mpResponse = await fetch('https://api.mercadopago.com/checkout/preferences', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(preferencePayload),
+      });
+
+      const mpData = (await mpResponse.json()) as {
+        id?: string;
+        init_point?: string;
+        message?: string;
+        cause?: unknown;
+      };
+      if (!mpResponse.ok || !mpData.init_point) {
+        console.error('Mercado Pago Preference error:', mpResponse.status, mpData.message || '', mpData.cause || '');
+        res.status(502).json({
+          error: 'Não foi possível criar o link de pagamento no Mercado Pago. Tente novamente em instantes.',
         });
-
-        const mpData = (await mpResponse.json()) as { id?: string; init_point?: string; sandbox_init_point?: string; message?: string };
-        if (!mpResponse.ok || !mpData.init_point) {
-          console.error('Mercado Pago Preference error:', mpResponse.status, mpData.message || '');
-          res.status(502).json({
-            error: 'Não foi possível criar o link de pagamento no Mercado Pago. Confira a configuração da chave de acesso.',
-          });
-          return;
-        }
-
-        const safeInitPoint = isSafeHttpUrl(mpData.init_point) ? mpData.init_point : undefined;
-        const order: OrderRecord = {
-          orderId,
-          mode: 'mercadopago',
-          paymentMethod: 'checkout_pro',
-          status: 'pending',
-          amount: LIFETIME_PRICE_BRL,
-          currency: 'BRL',
-          customer,
-          mpPreferenceId: mpData.id,
-          mpInitPoint: safeInitPoint,
-          downloadCount: 0,
-          createdAt: nowIso,
-          updatedAt: nowIso,
-        };
-
-        store.orders.push(order);
-        saveStore(store);
-        res.status(201).json(serializeOrder(order));
-        return;
-      } catch (err) {
-        console.error('Erro ao criar preferência Mercado Pago:', err);
-        res.status(502).json({ error: 'Falha ao conectar com o Mercado Pago.' });
         return;
       }
+
+      const safeInitPoint = isSafeHttpUrl(mpData.init_point) ? mpData.init_point : undefined;
+      if (!safeInitPoint) {
+        res.status(502).json({ error: 'Resposta inválida do Mercado Pago ao criar o checkout.' });
+        return;
+      }
+
+      const order: OrderRecord = {
+        orderId,
+        mode: 'mercadopago',
+        paymentMethod: 'checkout_pro',
+        status: 'pending',
+        amount: LIFETIME_PRICE_BRL,
+        currency: 'BRL',
+        customer,
+        mpPreferenceId: mpData.id,
+        mpInitPoint: safeInitPoint,
+        downloadCount: 0,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      store.orders.push(order);
+      saveStore(store);
+      res.status(201).json(serializeOrder(order));
+    } catch (err) {
+      console.error('Erro ao criar preferência Mercado Pago:', err);
+      res.status(502).json({ error: 'Falha ao conectar com o Mercado Pago.' });
     }
-
-    // Demo preview mode when MERCADOPAGO_ACCESS_TOKEN is not set
-    const order: OrderRecord = {
-      orderId,
-      mode: 'demo',
-      paymentMethod: 'checkout_pro',
-      status: 'pending',
-      amount: LIFETIME_PRICE_BRL,
-      currency: 'BRL',
-      customer,
-      downloadCount: 0,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    };
-
-    store.orders.push(order);
-    saveStore(store);
-    res.status(201).json(serializeOrder(order));
   });
 
-  // Poll order status (queries live Mercado Pago API when applicable)
+  // Poll order status (always queries live Mercado Pago API while pending)
   app.get('/api/orders/:orderId/status', rateLimit(40, 60_000), async (req: Request, res: Response) => {
     const orderId = sanitizeText(req.params.orderId, 40).toUpperCase();
     if (!/^NC-[A-Z0-9]{6,16}$/.test(orderId)) {
@@ -796,30 +798,6 @@ async function startServer() {
     }
 
     await syncOrderWithMercadoPago(order);
-    res.json(serializeOrder(order));
-  });
-
-  // Demo-only approval route: strictly blocked whenever live Mercado Pago credentials are configured
-  app.post('/api/orders/:orderId/simulate-approve', rateLimit(10, 60_000), (req: Request, res: Response) => {
-    if (isLiveMercadoPagoConfigured()) {
-      res.status(403).json({
-        error: 'Aprovação simulada desativada porque a integração real com Mercado Pago está ativa.',
-      });
-      return;
-    }
-
-    const orderId = sanitizeText(req.params.orderId, 40).toUpperCase();
-    const order = store.orders.find((o) => o.orderId === orderId);
-    if (!order) {
-      res.status(404).json({ error: 'Pedido não encontrado.' });
-      return;
-    }
-    if (order.mode !== 'demo') {
-      res.status(403).json({ error: 'Apenas pedidos de demonstração podem ser aprovados manualmente.' });
-      return;
-    }
-
-    approveOrder(order);
     res.json(serializeOrder(order));
   });
 
@@ -995,7 +973,7 @@ async function startServer() {
       'Como iniciar:',
       '1. Execute o instalador do NextCore PDV no computador Windows.',
       '2. Abra o sistema e use normalmente todos os módulos por 15 dias.',
-      '3. Após o período de teste, adquira a licença vitalícia por R$ 98,90',
+      '3. Após o período de teste, adquira a licença vitalícia por R$ 1,00',
       '   (pagamento único via Mercado Pago).',
       '',
       `Suporte: ${getSupportEmail()}`,
@@ -1024,7 +1002,7 @@ async function startServer() {
     }
 
     if (trial && new Date(trial.expiresAt).getTime() <= Date.now()) {
-      res.status(403).send('Seu período de teste grátis de 15 dias expirou. Adquira a licença vitalícia por R$ 98,90.');
+      res.status(403).send('Seu período de teste grátis de 15 dias expirou. Adquira a licença vitalícia por R$ 1,00.');
       return;
     }
 

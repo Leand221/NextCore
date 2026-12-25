@@ -30,7 +30,7 @@ export default function App() {
   const [config, setConfig] = useState<ConfigStatus>({
     mercadoPagoConfigured: false,
     hasBinaryInstaller: false,
-    priceBrl: 98.9,
+    priceBrl: 1,
     trialDays: 15,
     supportEmail: 'suporte@nextcoresistemas.com.br',
   });
@@ -122,7 +122,6 @@ export default function App() {
 
         {route === '/comprar' && (
           <CheckoutPage
-            mercadoPagoConfigured={config.mercadoPagoConfigured}
             initialOrderId={checkoutOrderId}
             onBackHome={() => navigateHome()}
             onGoToTrial={() => navigateTo('/teste')}
@@ -146,7 +145,6 @@ export default function App() {
             <SavingsCalculator onBuyClick={() => navigateTo('/comprar', null)} />
 
             <PricingSection
-              mercadoPagoConfigured={config.mercadoPagoConfigured}
               onBuyClick={() => navigateTo('/comprar', null)}
               onTrialPageClick={() => navigateTo('/teste')}
               onLookupClick={() => setLookupOpen(true)}

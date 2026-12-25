@@ -11,7 +11,7 @@ export type PaymentMethod = 'pix' | 'checkout_pro';
 
 export interface OrderResponse {
   orderId: string;
-  mode: 'mercadopago' | 'demo';
+  mode: 'mercadopago';
   paymentMethod: PaymentMethod;
   status: OrderStatus;
   amount: number;

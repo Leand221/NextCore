@@ -140,9 +140,9 @@ export const PRODUCT_SCREENS: ProductScreen[] = [
 
 export const FAQ_ITEMS = [
   {
-    question: 'O valor de R$ 1,00 é mensal ou pagamento único?',
+    question: 'O valor de R$ 49,99 é mensal ou pagamento único?',
     answer:
-      'É pagamento único (licença vitalícia). Você paga R$ 1,00 uma única vez pelo Mercado Pago e continua usando o NextCore PDV no seu estabelecimento sem mensalidades recorrentes.',
+      'É pagamento único (licença vitalícia). Você paga R$ 49,99 uma única vez pelo Mercado Pago e continua usando o NextCore PDV no seu estabelecimento sem mensalidades recorrentes.',
   },
   {
     question: 'Como funciona a liberação após pagar pelo Mercado Pago?',

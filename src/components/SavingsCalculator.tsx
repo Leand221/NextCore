@@ -6,7 +6,7 @@ interface SavingsCalculatorProps {
   onBuyClick: () => void;
 }
 
-const NEXTCORE_PRICE = 1;
+const NEXTCORE_PRICE = 49.99;
 const PERIOD_OPTIONS = [12, 24, 36] as const;
 
 export function SavingsCalculator({ onBuyClick }: SavingsCalculatorProps) {
@@ -30,7 +30,7 @@ export function SavingsCalculator({ onBuyClick }: SavingsCalculatorProps) {
               </h2>
               <p className="mt-3 text-base text-slate-300 leading-relaxed">
                 Ajuste o valor de um PDV por assinatura e o tempo de uso para comparar com o
-                pagamento único de R$ 1,00 do NextCore PDV.
+                pagamento único de R$ 49,99 do NextCore PDV.
               </p>
             </div>
 
@@ -135,7 +135,7 @@ export function SavingsCalculator({ onBuyClick }: SavingsCalculatorProps) {
                   onClick={onBuyClick}
                   className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <span>Garantir por R$ 1,00</span>
+                  <span>Garantir por R$ 49,99</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>

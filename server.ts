@@ -11,7 +11,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
-const LIFETIME_PRICE_BRL = 1;
+const LIFETIME_PRICE_BRL = 49.99;
 const TRIAL_DAYS = 15;
 const PRODUCT_NAME = 'NextCore PDV — Licença Vitalícia';
 const INSTALLER_FILENAME = 'NextCore-PDV-Setup.exe';
@@ -980,7 +980,7 @@ async function startServer() {
       'Como iniciar:',
       '1. Execute o instalador do NextCore PDV no computador Windows.',
       '2. Abra o sistema e use normalmente todos os módulos por 15 dias.',
-      '3. Após o período de teste, adquira a licença vitalícia por R$ 1,00',
+      '3. Após o período de teste, adquira a licença vitalícia por R$ 49,99',
       '   (pagamento único via Mercado Pago).',
       '',
       `Suporte: ${getSupportEmail()}`,
@@ -1009,7 +1009,7 @@ async function startServer() {
     }
 
     if (trial && new Date(trial.expiresAt).getTime() <= Date.now()) {
-      res.status(403).send('Seu período de teste grátis de 15 dias expirou. Adquira a licença vitalícia por R$ 1,00.');
+      res.status(403).send('Seu período de teste grátis de 15 dias expirou. Adquira a licença vitalícia por R$ 49,99.');
       return;
     }
 

@@ -30,7 +30,7 @@ export default function App() {
   const [config, setConfig] = useState<ConfigStatus>({
     mercadoPagoConfigured: false,
     hasBinaryInstaller: false,
-    priceBrl: 1,
+    priceBrl: 49.99,
     trialDays: 15,
     supportEmail: 'suporte@nextcoresistemas.com.br',
   });

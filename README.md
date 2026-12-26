@@ -3,7 +3,7 @@
 Site oficial de vendas do **NextCore PDV** com:
 - Página inicial apresentando as 12 telas reais do sistema e recursos.
 - Página dedicada para **teste grátis de 15 dias** (`/teste`) com download direto, sem cadastro e sem chave.
-- Página dedicada para **compra da licença vitalícia por R$ 1,00** (`/comprar`) integrada ao **Mercado Pago** (Pix QR Code e Checkout Pro).
+- Página dedicada para **compra da licença vitalícia por R$ 49,99** (`/comprar`) integrada ao **Mercado Pago** (Pix QR Code e Checkout Pro).
 - Liberação automática do link de download e chave vitalícia após confirmação do pagamento.
 - Recuperação de licença por e-mail + número do pedido.
 

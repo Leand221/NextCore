@@ -204,7 +204,7 @@ export function CheckoutPage({
               <div className="pt-4 border-t border-slate-800 flex items-baseline justify-between gap-4">
                 <span className="text-sm text-slate-300">Valor total</span>
                 <span className="font-mono tabular-nums text-3xl font-semibold text-white">
-                  R$ 1,00
+                  R$ 49,99
                 </span>
               </div>
 
@@ -378,12 +378,12 @@ export function CheckoutPage({
                   ) : paymentMethod === 'pix' ? (
                     <>
                       <QrCode className="w-4 h-4" />
-                      <span>Gerar QR Code Pix — R$ 1,00</span>
+                      <span>Gerar QR Code Pix — R$ 49,99</span>
                     </>
                   ) : (
                     <>
                       <CreditCard className="w-4 h-4" />
-                      <span>Pagar com Mercado Pago — R$ 1,00</span>
+                      <span>Pagar com Mercado Pago — R$ 49,99</span>
                     </>
                   )}
                 </button>

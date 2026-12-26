@@ -81,7 +81,7 @@ export function Hero({ onBuyClick, onTrialPageClick, onInspectImage }: HeroProps
 
             <p className="text-base sm:text-[17px] leading-relaxed text-slate-300 max-w-xl">
               Frente de caixa ágil, estoque, financeiro DRE e bot WhatsApp no mesmo programa.
-              Teste grátis por 15 dias ou compre vitalício por R$ 1,00.
+              Teste grátis por 15 dias ou compre vitalício por R$ 49,99.
             </p>
 
             <div className="pt-2 flex flex-col sm:flex-row sm:items-center gap-3">
@@ -90,7 +90,7 @@ export function Hero({ onBuyClick, onTrialPageClick, onInspectImage }: HeroProps
                 onClick={onBuyClick}
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
               >
-                <span>Comprar — R$ 1,00</span>
+                <span>Comprar — R$ 49,99</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
@@ -178,7 +178,7 @@ export function Hero({ onBuyClick, onTrialPageClick, onInspectImage }: HeroProps
         <div className="mt-14 pt-8 border-t border-white/10 grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-6">
           <div>
             <div className="font-mono tabular-nums text-2xl font-semibold text-white">
-              R$ 1,00
+              R$ 49,99
             </div>
             <div className="mt-1 text-sm text-slate-400">
               Licença vitalícia em pagamento único

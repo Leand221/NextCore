@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, Check, Download, Monitor, ShieldCheck, Wifi } from 'lucide-react';
 import { SCREENSHOTS } from '../data/productData';
+import { FirstAccessCredentials } from './FirstAccessCredentials';
 
 interface TrialDownloadPageProps {
   hasBinaryInstaller: boolean;
@@ -64,6 +65,8 @@ export function TrialDownloadPage({
                 <span>Baixar programa teste (15 dias)</span>
               </a>
 
+              <FirstAccessCredentials />
+
               <div className="pt-5 border-t border-slate-100 space-y-3">
                 <p className="text-xs font-semibold text-slate-500">Como instalar em 3 passos</p>
                 <div className="space-y-2.5 text-sm text-slate-700">
@@ -77,7 +80,11 @@ export function TrialDownloadPage({
                   </div>
                   <div className="flex items-start gap-2.5">
                     <span className="font-mono text-xs font-semibold text-[#4338CA] mt-0.5">03</span>
-                    <span>Abra o NextCore PDV e use todos os recursos grátis por 15 dias.</span>
+                    <span>
+                      Abra o NextCore PDV e entre com conta{' '}
+                      <code className="font-mono font-semibold text-[#0B1120]">admin</code> e senha{' '}
+                      <code className="font-mono font-semibold text-[#0B1120]">admin</code>.
+                    </span>
                   </div>
                 </div>
               </div>

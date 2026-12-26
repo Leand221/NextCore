@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { OrderResponse, PaymentMethod } from '../types';
 import { formatBrl } from '../data/productData';
+import { FirstAccessCredentials } from './FirstAccessCredentials';
 
 interface CheckoutPageProps {
   initialOrderId?: string | null;
@@ -604,6 +605,8 @@ export function CheckoutPage({
                     )}
                   </div>
                 )}
+
+                <FirstAccessCredentials />
 
                 {order.licenseKey && (
                   <div className="pt-4 border-t border-slate-200 flex items-center justify-between gap-3">

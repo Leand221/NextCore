@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Check, Copy, Download, KeyRound, Loader2, X } from 'lucide-react';
 import type { LookupResponse } from '../types';
 import { formatDatePtBr } from '../data/productData';
+import { FirstAccessCredentials } from './FirstAccessCredentials';
 
 interface LicenseLookupModalProps {
   open: boolean;
@@ -191,6 +192,7 @@ export function LicenseLookupModal({
                       <span>Baixar novamente</span>
                     </a>
                   )}
+                  <FirstAccessCredentials compact />
                 </>
               )}
 
@@ -230,14 +232,17 @@ export function LicenseLookupModal({
                 Validade: {formatDatePtBr(result.trial.expiresAt)}
               </p>
               {!result.trial.isExpired && (
-                <a
-                  href={result.trial.downloadUrl}
-                  download
-                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-[#4338CA] hover:bg-[#3730A3] rounded-lg transition-colors"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Baixar instalador de teste</span>
-                </a>
+                <>
+                  <a
+                    href={result.trial.downloadUrl}
+                    download
+                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-[#4338CA] hover:bg-[#3730A3] rounded-lg transition-colors"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Baixar instalador de teste</span>
+                  </a>
+                  <FirstAccessCredentials compact />
+                </>
               )}
             </div>
           )}

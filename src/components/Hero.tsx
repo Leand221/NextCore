@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Download, Maximize2 } from 'lucide-react';
+import { ArrowRight, Check, CreditCard, Download, Maximize2 } from 'lucide-react';
 import { SCREENSHOTS } from '../data/productData';
 
 interface HeroProps {
@@ -14,7 +14,7 @@ const HERO_PREVIEWS = [
     label: 'PDV',
     src: SCREENSHOTS.pdv,
     alt: 'Frente de caixa do NextCore PDV com produtos, filtros e carrinho lateral',
-    caption: 'Frente de caixa ágil com leitor de barras, atalhos F1–F6 e múltiplos pagamentos.',
+    caption: 'Frente de caixa ágil com integração à maquininha, atalhos F1–F6 e múltiplos pagamentos.',
   },
   {
     id: 'dashboard',
@@ -46,7 +46,7 @@ export function Hero({ onBuyClick, onTrialPageClick, onInspectImage }: HeroProps
   return (
     <section
       id="topo"
-      className="relative bg-[#070B14] text-white pt-10 pb-14 lg:pt-16 lg:pb-20 overflow-x-clip border-b border-white/10"
+      className="relative bg-[#070B14] text-white pt-10 pb-14 lg:pt-14 lg:pb-20 overflow-x-clip border-b border-white/10"
     >
       {/* Subtle architectural radial lighting and hairline grid */}
       <div
@@ -54,7 +54,7 @@ export function Hero({ onBuyClick, onTrialPageClick, onInspectImage }: HeroProps
         className="pointer-events-none absolute inset-0"
         style={{
           backgroundImage:
-            'radial-gradient(ellipse 65% 55% at 72% 38%, rgba(79, 70, 229, 0.24), transparent 68%), radial-gradient(ellipse 40% 35% at 15% 20%, rgba(16, 185, 129, 0.08), transparent 65%)',
+            'radial-gradient(ellipse 65% 55% at 74% 38%, rgba(79, 70, 229, 0.28), transparent 68%), radial-gradient(ellipse 42% 38% at 12% 18%, rgba(16, 185, 129, 0.12), transparent 65%)',
         }}
       />
       <div
@@ -69,49 +69,69 @@ export function Hero({ onBuyClick, onTrialPageClick, onInspectImage }: HeroProps
 
       <div className="relative max-w-6xl mx-auto px-5 sm:px-8">
         <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Left copy column */}
+          {/* Left sales column */}
           <div className="lg:col-span-5 space-y-6">
-            <p className="text-sm font-medium text-indigo-300 tracking-wide">
-              Windows · Pagamento único · Sem mensalidade
+            <p className="text-sm font-semibold text-emerald-300 tracking-wide">
+              Promoção especial · 62% OFF · Pagamento único
             </p>
 
-            <h1 className="text-[clamp(2.35rem,4.3vw,3.6rem)] leading-[1.06] font-extrabold tracking-tight text-white">
-              O caixa da sua loja sem pagar aluguel todo mês
+            <h1 className="text-[clamp(2.25rem,4.1vw,3.45rem)] leading-[1.06] font-extrabold tracking-tight text-white">
+              Frente de caixa com maquininha integrada e zero mensalidade
             </h1>
 
             <p className="text-base sm:text-[17px] leading-relaxed text-slate-300 max-w-xl">
-              Frente de caixa ágil, estoque, financeiro DRE e bot WhatsApp no mesmo programa.
-              Teste grátis por 15 dias ou compre vitalício por R$ 49,99.
+              Substitua sistemas caros por um programa completo no seu computador: PDV ágil,
+              <strong className="text-white font-semibold"> integração com maquininha</strong>,
+              estoque, DRE real e bot de WhatsApp — tudo liberado de uma vez.
             </p>
 
-            <div className="pt-2 flex flex-col sm:flex-row sm:items-center gap-3">
+            {/* Price anchor block */}
+            <div className="pt-1 pb-1 flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
+              <span className="text-base font-mono tabular-nums text-slate-400 line-through">
+                De R$ 129,90
+              </span>
+              <span className="text-4xl sm:text-[2.6rem] font-mono tabular-nums font-bold text-white leading-none">
+                R$ 49,99
+              </span>
+              <span className="text-xs font-semibold text-emerald-300">
+                Vitalício · Economize R$ 79,91
+              </span>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
               <button
                 type="button"
                 onClick={onBuyClick}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
+                className="inline-flex items-center justify-center gap-2 px-6 py-4 text-sm font-bold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[0_14px_34px_-12px_rgba(79,70,229,0.7)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
               >
-                <span>Comprar — R$ 49,99</span>
+                <span>Garantir por R$ 49,99</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
               <button
                 type="button"
                 onClick={onTrialPageClick}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3.5 text-sm font-semibold text-white bg-white/8 hover:bg-white/14 border border-white/20 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-5 py-4 text-sm font-semibold text-white bg-white/8 hover:bg-white/14 border border-white/20 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Download className="w-4 h-4" />
                 <span>Teste grátis 15 dias</span>
               </button>
             </div>
 
-            <p className="text-xs text-slate-400 tracking-wide">
-              Teste sem chave e sem cadastro · Liberação imediata via Mercado Pago.
-            </p>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-300">
+              <span className="inline-flex items-center gap-1.5">
+                <CreditCard className="w-3.5 h-3.5 text-emerald-300" />
+                Integração com maquininha
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-emerald-300" />
+                Liberação imediata no Mercado Pago
+              </span>
+            </div>
           </div>
 
           {/* Right interactive software stage */}
           <div className="lg:col-span-7 space-y-3">
-            {/* Switcher directly above the live desktop frame */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div
                 role="tablist"
@@ -181,7 +201,16 @@ export function Hero({ onBuyClick, onTrialPageClick, onInspectImage }: HeroProps
               R$ 49,99
             </div>
             <div className="mt-1 text-sm text-slate-400">
-              Licença vitalícia em pagamento único
+              Antes R$ 129,90 · Pagamento único
+            </div>
+          </div>
+
+          <div>
+            <div className="font-mono tabular-nums text-2xl font-semibold text-emerald-300">
+              Maquininha
+            </div>
+            <div className="mt-1 text-sm text-slate-400">
+              Integrada ao fluxo de vendas do caixa
             </div>
           </div>
 
@@ -190,25 +219,16 @@ export function Hero({ onBuyClick, onTrialPageClick, onInspectImage }: HeroProps
               15 dias
             </div>
             <div className="mt-1 text-sm text-slate-400">
-              Teste grátis sem cadastro nem chave
+              Teste grátis completo sem cadastro
             </div>
           </div>
 
           <div>
             <div className="font-mono tabular-nums text-2xl font-semibold text-white">
-              Pix e cartão
+              Zero taxas
             </div>
             <div className="mt-1 text-sm text-slate-400">
-              Liberação automática via Mercado Pago
-            </div>
-          </div>
-
-          <div>
-            <div className="font-mono tabular-nums text-2xl font-semibold text-white">
-              Wi-Fi local
-            </div>
-            <div className="mt-1 text-sm text-slate-400">
-              Celulares e caixas extras sem taxa
+              Wi-Fi multi-terminais e bot WhatsApp
             </div>
           </div>
         </div>

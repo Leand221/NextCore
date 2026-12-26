@@ -140,7 +140,7 @@ export default function App() {
               onInspectImage={(src, alt, caption) => setLightboxImage({ src, alt, caption })}
             />
 
-            <CapabilitiesBento />
+            <CapabilitiesBento onBuyClick={() => navigateTo('/comprar', null)} />
 
             <SavingsCalculator onBuyClick={() => navigateTo('/comprar', null)} />
 

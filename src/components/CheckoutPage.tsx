@@ -190,7 +190,7 @@ export function CheckoutPage({
             <div className="rounded-2xl bg-[#0B1120] border border-slate-800 p-6 sm:p-7 text-white space-y-5">
               <div>
                 <p className="text-xs font-medium text-emerald-300">
-                  Licença vitalícia · Pagamento único
+                  Promoção 62% OFF · Pagamento único
                 </p>
                 <h1 className="mt-2 text-2xl font-extrabold tracking-tight">
                   NextCore PDV
@@ -201,15 +201,24 @@ export function CheckoutPage({
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-slate-800 flex items-baseline justify-between gap-4">
-                <span className="text-sm text-slate-300">Valor total</span>
-                <span className="font-mono tabular-nums text-3xl font-semibold text-white">
-                  R$ 49,99
-                </span>
+              <div className="pt-4 border-t border-slate-800 flex items-end justify-between gap-4">
+                <div>
+                  <span className="text-sm text-slate-300 block">Valor promocional</span>
+                  <span className="text-xs text-emerald-300">Economize R$ 79,91 hoje</span>
+                </div>
+                <div className="text-right">
+                  <span className="block font-mono tabular-nums text-sm text-slate-400 line-through">
+                    De R$ 129,90
+                  </span>
+                  <span className="font-mono tabular-nums text-3xl font-semibold text-white">
+                    R$ 49,99
+                  </span>
+                </div>
               </div>
 
               <div className="pt-4 border-t border-slate-800 space-y-2.5 text-sm text-slate-200">
                 {[
+                  'Integração com maquininha no fluxo de venda',
                   'Sem mensalidade ou renovação anual',
                   'Todos os módulos inclusos (PDV, DRE, Estoque, Bot WhatsApp)',
                   'Acesso em rede local Wi-Fi sem taxa por terminal',

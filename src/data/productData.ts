@@ -140,9 +140,14 @@ export const PRODUCT_SCREENS: ProductScreen[] = [
 
 export const FAQ_ITEMS = [
   {
-    question: 'O valor de R$ 49,99 é mensal ou pagamento único?',
+    question: 'O valor promocional de R$ 49,99 (de R$ 129,90) é mensal ou pagamento único?',
     answer:
-      'É pagamento único (licença vitalícia). Você paga R$ 49,99 uma única vez pelo Mercado Pago e continua usando o NextCore PDV no seu estabelecimento sem mensalidades recorrentes.',
+      'É pagamento único (licença vitalícia). Na promoção atual, você paga R$ 49,99 em vez de R$ 129,90 uma única vez pelo Mercado Pago — economizando R$ 79,91 logo na compra — e usa o NextCore PDV sem mensalidades recorrentes.',
+  },
+  {
+    question: 'Como funciona a integração com a maquininha no caixa?',
+    answer:
+      'O pagamento entra integrado diretamente no fluxo da venda: você registra débito, crédito, Pix ou pagamento dividido sem precisar redigitar valores soltos depois. No fechamento do turno, o sistema já entrega os totais separados por forma de pagamento para facilitar a conferência do caixa.',
   },
   {
     question: 'Como funciona a liberação após pagar pelo Mercado Pago?',

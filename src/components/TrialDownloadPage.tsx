@@ -113,23 +113,32 @@ export function TrialDownloadPage({
             <div className="rounded-2xl bg-[#0B1120] border border-slate-800 p-6 text-white space-y-4">
               <div>
                 <p className="text-xs font-medium text-emerald-300">
-                  Licença vitalícia · Sem mensalidade
+                  Promoção 62% OFF · Pagamento único
                 </p>
                 <h3 className="mt-1 text-lg font-bold">
                   Quer garantir o programa definitivo?
                 </h3>
                 <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-                  Pague uma única vez via Mercado Pago e libere o link definitivo do instalador
-                  na hora.
+                  Aproveite o valor promocional via Mercado Pago e libere o link definitivo do
+                  instalador na hora.
                 </p>
               </div>
 
-              <div className="flex items-baseline gap-2">
-                <span className="font-mono tabular-nums text-3xl font-semibold">R$ 49,99</span>
-                <span className="text-xs text-slate-400">pagamento único</span>
+              <div>
+                <p className="font-mono tabular-nums text-sm text-slate-400 line-through">
+                  De R$ 129,90
+                </p>
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <span className="font-mono tabular-nums text-3xl font-semibold">R$ 49,99</span>
+                  <span className="text-xs text-emerald-300">Economize R$ 79,91</span>
+                </div>
               </div>
 
               <div className="space-y-2 text-xs text-slate-300">
+                <div className="flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span>Integração com maquininha no fluxo de venda</span>
+                </div>
                 <div className="flex items-center gap-2">
                   <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                   <span>Pix com liberação imediata</span>
@@ -143,9 +152,9 @@ export function TrialDownloadPage({
               <button
                 type="button"
                 onClick={onGoToBuy}
-                className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-semibold text-white bg-[#4338CA] hover:bg-[#4F46E5] rounded-lg transition-colors cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-semibold text-slate-950 bg-emerald-500 hover:bg-emerald-400 rounded-lg transition-colors cursor-pointer"
               >
-                <span>Ir para compra — R$ 49,99</span>
+                <span>Garantir por R$ 49,99</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

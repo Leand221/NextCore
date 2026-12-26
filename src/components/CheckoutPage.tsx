@@ -543,15 +543,12 @@ export function CheckoutPage({
                   <div className="space-y-3">
                     <a
                       href={order.downloadUrl}
-                      download
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="w-full inline-flex items-center justify-center gap-2.5 py-4 px-6 text-base font-semibold text-white bg-[#4338CA] hover:bg-[#3730A3] rounded-xl transition-colors"
                     >
                       <Download className="w-5 h-5" />
-                      <span>
-                        {order.hasBinaryInstaller
-                          ? 'Baixar NextCore PDV (.exe)'
-                          : 'Baixar licença e guia de instalação'}
-                      </span>
+                      <span>Baixar NextCore PDV</span>
                     </a>
 
                     <div className="space-y-1.5">

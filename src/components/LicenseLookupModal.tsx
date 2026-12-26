@@ -183,7 +183,8 @@ export function LicenseLookupModal({
                   {result.order.downloadUrl && (
                     <a
                       href={result.order.downloadUrl}
-                      download
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-[#4338CA] hover:bg-[#3730A3] rounded-lg transition-colors"
                     >
                       <Download className="w-4 h-4" />

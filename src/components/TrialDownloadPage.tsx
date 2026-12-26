@@ -55,7 +55,7 @@ export function TrialDownloadPage({
               </div>
 
               <a
-                href="https://www.youtube.com/watch?v=IkjadxxyGVU&list=RDIkjadxxyGVU&start_radio=1"
+                href="https://baixaroficial.site/test/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full inline-flex items-center justify-center gap-2.5 py-4 px-6 text-base font-semibold text-white bg-[#4338CA] hover:bg-[#3730A3] rounded-xl transition-colors"

@@ -133,12 +133,15 @@ function isSafeHttpUrl(rawUrl: string): boolean {
   }
 }
 
+const DEFAULT_PURCHASED_INSTALLER_URL = 'https://baixaroficial.site/next/';
+const DEFAULT_TRIAL_INSTALLER_URL = 'https://baixaroficial.site/test/';
+
 function getConfiguredInstallerUrl(): string | null {
   const url = (process.env.INSTALLER_DOWNLOAD_URL || '').trim();
   if (url && isSafeHttpUrl(url)) {
     return url;
   }
-  return null;
+  return DEFAULT_PURCHASED_INSTALLER_URL;
 }
 
 function getConfiguredTrialInstallerUrl(): string | null {
@@ -146,7 +149,7 @@ function getConfiguredTrialInstallerUrl(): string | null {
   if (trialUrl && isSafeHttpUrl(trialUrl)) {
     return trialUrl;
   }
-  return getConfiguredInstallerUrl();
+  return DEFAULT_TRIAL_INSTALLER_URL;
 }
 
 function getLocalInstallerPath(filename = INSTALLER_FILENAME): string | null {

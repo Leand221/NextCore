@@ -63,9 +63,33 @@ interface TrialRecord {
   expiresAt: string;
 }
 
+interface TestimonialRecord {
+  id: string;
+  authorName: string;
+  businessName: string;
+  segment: string;
+  cityState: string;
+  rating: number;
+  quote: string;
+  verifiedPurchase: boolean;
+  verifiedOrderHash?: string;
+  createdAt: string;
+}
+
+interface LeadRecord {
+  id: string;
+  name: string;
+  phone: string;
+  intent: 'trial' | 'buy';
+  createdAt: string;
+}
+
 interface StoreData {
   orders: OrderRecord[];
   trials: TrialRecord[];
+  testimonials: TestimonialRecord[];
+  leads: LeadRecord[];
+  adminPasscodeHash?: string;
 }
 
 function ensureStore(): StoreData {
@@ -74,7 +98,7 @@ function ensureStore(): StoreData {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
     if (!fs.existsSync(STORE_PATH)) {
-      const initial: StoreData = { orders: [], trials: [] };
+      const initial: StoreData = { orders: [], trials: [], testimonials: [], leads: [] };
       fs.writeFileSync(STORE_PATH, JSON.stringify(initial, null, 2), 'utf8');
       return initial;
     }
@@ -83,9 +107,15 @@ function ensureStore(): StoreData {
     return {
       orders: Array.isArray(parsed.orders) ? parsed.orders : [],
       trials: Array.isArray(parsed.trials) ? parsed.trials : [],
+      testimonials: Array.isArray(parsed.testimonials) ? parsed.testimonials : [],
+      leads: Array.isArray(parsed.leads) ? parsed.leads : [],
+      adminPasscodeHash:
+        typeof parsed.adminPasscodeHash === 'string' && parsed.adminPasscodeHash.includes(':')
+          ? parsed.adminPasscodeHash
+          : undefined,
     };
   } catch {
-    return { orders: [], trials: [] };
+    return { orders: [], trials: [], testimonials: [], leads: [] };
   }
 }
 
@@ -960,6 +990,326 @@ async function startServer() {
     res.status(404).json({
       error: 'Nenhuma licença ou pedido encontrado para esse e-mail e código informados.',
     });
+  });
+
+  // Public real merchant testimonials (read)
+  app.get('/api/testimonials', (_req: Request, res: Response) => {
+    const items = store.testimonials.slice(0, 60).map((t) => ({
+      id: t.id,
+      authorName: t.authorName,
+      businessName: t.businessName,
+      segment: t.segment,
+      cityState: t.cityState,
+      rating: t.rating,
+      quote: t.quote,
+      verifiedPurchase: Boolean(t.verifiedPurchase),
+      createdAt: t.createdAt,
+    }));
+
+    const totalCount = items.length;
+    const verifiedCount = items.filter((t) => t.verifiedPurchase).length;
+    const averageRating =
+      totalCount > 0
+        ? Math.round((items.reduce((acc, item) => acc + item.rating, 0) / totalCount) * 10) / 10
+        : null;
+
+    res.json({
+      testimonials: items,
+      totalCount,
+      verifiedCount,
+      averageRating,
+    });
+  });
+
+  // Submit a real merchant testimonial (optional server-side order verification)
+  app.post('/api/testimonials', rateLimit(5, 60_000), (req: Request, res: Response) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const authorName = sanitizeText(body.authorName, 60);
+    const businessName = sanitizeText(body.businessName, 70);
+    const segment = sanitizeText(body.segment, 40) || 'Comércio';
+    const cityState = sanitizeText(body.cityState, 50);
+    const quote = sanitizeText(body.quote, 420);
+    const orderRef = sanitizeText(body.orderRef, 40).toUpperCase();
+    const rawRating = Number(body.rating);
+
+    if (authorName.length < 2) {
+      res.status(400).json({ error: 'Informe seu nome (mínimo 2 caracteres).' });
+      return;
+    }
+    if (businessName.length < 2) {
+      res.status(400).json({ error: 'Informe o nome do seu comércio.' });
+      return;
+    }
+    if (!Number.isInteger(rawRating) || rawRating < 1 || rawRating > 5) {
+      res.status(400).json({ error: 'Escolha uma nota de 1 a 5 estrelas.' });
+      return;
+    }
+    if (quote.length < 20) {
+      res.status(400).json({ error: 'Escreva um depoimento com pelo menos 20 caracteres.' });
+      return;
+    }
+
+    let verifiedPurchase = false;
+    let verifiedOrderHash: string | undefined;
+
+    if (orderRef.length > 0) {
+      const matchedOrder = store.orders.find(
+        (o) =>
+          o.status === 'paid' &&
+          (o.orderId.toUpperCase() === orderRef ||
+            (o.licenseKey && o.licenseKey.toUpperCase() === orderRef))
+      );
+
+      if (!matchedOrder) {
+        res.status(400).json({
+          error:
+            'Código de pedido ou chave não encontrado entre compras aprovadas. Corrija o código ou deixe em branco.',
+        });
+        return;
+      }
+
+      const hash = crypto
+        .createHash('sha256')
+        .update(matchedOrder.orderId.toUpperCase())
+        .digest('hex');
+
+      const alreadyReviewed = store.testimonials.some((t) => t.verifiedOrderHash === hash);
+      if (alreadyReviewed) {
+        res.status(409).json({
+          error: 'Já existe uma avaliação verificada registrada para este pedido.',
+        });
+        return;
+      }
+
+      verifiedPurchase = true;
+      verifiedOrderHash = hash;
+    }
+
+    const record: TestimonialRecord = {
+      id: `TM-${crypto.randomBytes(6).toString('hex').toUpperCase()}`,
+      authorName,
+      businessName,
+      segment,
+      cityState,
+      rating: rawRating,
+      quote,
+      verifiedPurchase,
+      verifiedOrderHash,
+      createdAt: new Date().toISOString(),
+    };
+
+    store.testimonials.unshift(record);
+    if (store.testimonials.length > 200) {
+      store.testimonials = store.testimonials.slice(0, 200);
+    }
+    saveStore(store);
+
+    res.status(201).json({
+      testimonial: {
+        id: record.id,
+        authorName: record.authorName,
+        businessName: record.businessName,
+        segment: record.segment,
+        cityState: record.cityState,
+        rating: record.rating,
+        quote: record.quote,
+        verifiedPurchase: record.verifiedPurchase,
+        createdAt: record.createdAt,
+      },
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // Lead Capture (name + phone before buying or free trial download)
+  // ------------------------------------------------------------------
+  const ADMIN_SESSION_TTL_MS = 4 * 60 * 60 * 1000;
+  const adminSessions = new Map<string, number>();
+
+  function getEnvAdminPasscode(): string {
+    return (process.env.ADMIN_PASSCODE || '').trim();
+  }
+
+  function hashPasscode(passcode: string): string {
+    const salt = crypto.randomBytes(16).toString('hex');
+    const derived = crypto.scryptSync(passcode, salt, 64).toString('hex');
+    return `${salt}:${derived}`;
+  }
+
+  function verifyScryptHash(passcode: string, storedHash: string): boolean {
+    const parts = storedHash.split(':');
+    if (parts.length !== 2) return false;
+    const [salt, keyHex] = parts;
+    if (!salt || !keyHex) return false;
+    const derived = crypto.scryptSync(passcode, salt, 64);
+    const keyBuf = Buffer.from(keyHex, 'hex');
+    if (derived.length !== keyBuf.length) return false;
+    return crypto.timingSafeEqual(derived, keyBuf);
+  }
+
+  function verifyAdminPasscode(input: string): boolean {
+    const envPasscode = getEnvAdminPasscode();
+    if (envPasscode.length > 0) {
+      const a = crypto.createHash('sha256').update(input).digest();
+      const b = crypto.createHash('sha256').update(envPasscode).digest();
+      return crypto.timingSafeEqual(a, b);
+    }
+    if (store.adminPasscodeHash) {
+      return verifyScryptHash(input, store.adminPasscodeHash);
+    }
+    return false;
+  }
+
+  function issueAdminSession(): string {
+    const now = Date.now();
+    for (const [tok, exp] of adminSessions.entries()) {
+      if (exp <= now) adminSessions.delete(tok);
+    }
+    const token = crypto.randomBytes(32).toString('hex');
+    adminSessions.set(token, now + ADMIN_SESSION_TTL_MS);
+    return token;
+  }
+
+  function extractBearerToken(req: Request): string | null {
+    const authHeader = req.get('authorization') || '';
+    const match = /^Bearer\s+([a-f0-9]{32,128})$/i.exec(authHeader.trim());
+    return match ? match[1] : null;
+  }
+
+  function requireAdminAuth(req: Request, res: Response, next: NextFunction): void {
+    const token = extractBearerToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Sessão não autorizada. Informe a senha de acesso.' });
+      return;
+    }
+    const expiresAt = adminSessions.get(token);
+    if (!expiresAt || expiresAt <= Date.now()) {
+      if (expiresAt) adminSessions.delete(token);
+      res.status(401).json({ error: 'Sessão expirada. Entre novamente com a senha.' });
+      return;
+    }
+    next();
+  }
+
+  app.post('/api/leads', rateLimit(20, 60_000), (req: Request, res: Response) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const name = sanitizeText(body.name, 80);
+    const phone = sanitizeText(body.phone, 25);
+    const digits = phone.replace(/\D/g, '');
+    const rawIntent = typeof body.intent === 'string' ? body.intent : '';
+    const intent: 'trial' | 'buy' | null =
+      rawIntent === 'trial' || rawIntent === 'buy' ? rawIntent : null;
+
+    if (name.length < 2) {
+      res.status(400).json({ error: 'Informe seu nome completo (mínimo 2 caracteres).' });
+      return;
+    }
+    if (digits.length < 8 || digits.length > 15) {
+      res.status(400).json({ error: 'Informe um telefone ou WhatsApp válido com DDD.' });
+      return;
+    }
+    if (!intent) {
+      res.status(400).json({ error: 'Tipo de cadastro inválido.' });
+      return;
+    }
+
+    const record: LeadRecord = {
+      id: `LD-${crypto.randomBytes(5).toString('hex').toUpperCase()}`,
+      name,
+      phone,
+      intent,
+      createdAt: new Date().toISOString(),
+    };
+
+    store.leads.unshift(record);
+    if (store.leads.length > 1000) {
+      store.leads = store.leads.slice(0, 1000);
+    }
+    saveStore(store);
+
+    res.status(201).json({ lead: record });
+  });
+
+  app.get('/api/admin/status', (_req: Request, res: Response) => {
+    const needsSetup = getEnvAdminPasscode().length === 0 && !store.adminPasscodeHash;
+    res.json({ needsSetup });
+  });
+
+  app.post('/api/admin/setup', rateLimit(10, 60_000), (req: Request, res: Response) => {
+    if (getEnvAdminPasscode().length > 0 || store.adminPasscodeHash) {
+      res.status(403).json({ error: 'A senha de administrador já está configurada.' });
+      return;
+    }
+    const body = (req.body || {}) as Record<string, unknown>;
+    const passcode = typeof body.password === 'string' ? body.password.trim() : '';
+    if (passcode.length < 4 || passcode.length > 64) {
+      res.status(400).json({ error: 'Escolha uma senha com pelo menos 4 caracteres.' });
+      return;
+    }
+
+    store.adminPasscodeHash = hashPasscode(passcode);
+    saveStore(store);
+    const token = issueAdminSession();
+    res.status(201).json({ token });
+  });
+
+  app.post('/api/admin/login', rateLimit(10, 60_000), (req: Request, res: Response) => {
+    if (getEnvAdminPasscode().length === 0 && !store.adminPasscodeHash) {
+      res.status(409).json({
+        error: 'Defina a senha de administrador no primeiro acesso.',
+        needsSetup: true,
+      });
+      return;
+    }
+    const body = (req.body || {}) as Record<string, unknown>;
+    const passcode = typeof body.password === 'string' ? body.password.trim() : '';
+    if (!passcode || !verifyAdminPasscode(passcode)) {
+      res.status(401).json({ error: 'Senha incorreta. Tente novamente.' });
+      return;
+    }
+    const token = issueAdminSession();
+    res.json({ token });
+  });
+
+  app.post('/api/admin/logout', (req: Request, res: Response) => {
+    const token = extractBearerToken(req);
+    if (token) {
+      adminSessions.delete(token);
+    }
+    res.json({ ok: true });
+  });
+
+  app.get('/api/admin/leads', requireAdminAuth, (_req: Request, res: Response) => {
+    const leads = store.leads.map((l) => ({
+      id: l.id,
+      name: l.name,
+      phone: l.phone,
+      intent: l.intent,
+      createdAt: l.createdAt,
+    }));
+
+    const trialLeads = leads.filter((l) => l.intent === 'trial').length;
+    const buyLeads = leads.filter((l) => l.intent === 'buy').length;
+    const paidOrdersCount = store.orders.filter((o) => o.status === 'paid').length;
+
+    res.json({
+      leads,
+      totalLeads: leads.length,
+      trialLeads,
+      buyLeads,
+      paidOrdersCount,
+    });
+  });
+
+  app.delete('/api/admin/leads/:id', requireAdminAuth, (req: Request, res: Response) => {
+    const id = sanitizeText(req.params.id, 30).toUpperCase();
+    const index = store.leads.findIndex((l) => l.id.toUpperCase() === id);
+    if (index === -1) {
+      res.status(404).json({ error: 'Cadastro não encontrado.' });
+      return;
+    }
+    store.leads.splice(index, 1);
+    saveStore(store);
+    res.json({ ok: true });
   });
 
   // Direct 15-day free trial download (no signup, no key required)

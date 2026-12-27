@@ -63,3 +63,44 @@ export interface ProductScreen {
   secondaryCaption?: string;
   highlights: string[];
 }
+
+export interface TestimonialItem {
+  id: string;
+  authorName: string;
+  businessName: string;
+  segment: string;
+  cityState: string;
+  rating: number;
+  quote: string;
+  verifiedPurchase: boolean;
+  createdAt: string;
+}
+
+export interface TestimonialsResponse {
+  testimonials: TestimonialItem[];
+  totalCount: number;
+  verifiedCount: number;
+  averageRating: number | null;
+}
+
+export type LeadIntent = 'trial' | 'buy';
+
+export interface LeadItem {
+  id: string;
+  name: string;
+  phone: string;
+  intent: LeadIntent;
+  createdAt: string;
+}
+
+export interface AdminStatusResponse {
+  needsSetup: boolean;
+}
+
+export interface AdminLeadsResponse {
+  leads: LeadItem[];
+  totalLeads: number;
+  trialLeads: number;
+  buyLeads: number;
+  paidOrdersCount: number;
+}

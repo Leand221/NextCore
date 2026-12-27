@@ -4,6 +4,7 @@ interface FooterProps {
   onBuyClick: () => void;
   onTrialPageClick: () => void;
   onLookupClick: () => void;
+  onAdminClick: () => void;
 }
 
 export function Footer({
@@ -12,6 +13,7 @@ export function Footer({
   onBuyClick,
   onTrialPageClick,
   onLookupClick,
+  onAdminClick,
 }: FooterProps) {
   return (
     <footer className="bg-white border-t border-slate-200 py-12">
@@ -88,7 +90,16 @@ export function Footer({
 
       <div className="max-w-6xl mx-auto px-5 sm:px-8 mt-8 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-500">
         <span>© {new Date().getFullYear()} NextCore Sistemas. Todos os direitos reservados.</span>
-        <span>Pagamento processado com segurança via Mercado Pago.</span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span>Pagamento processado com segurança via Mercado Pago.</span>
+          <button
+            type="button"
+            onClick={onAdminClick}
+            className="text-slate-400 hover:text-[#0B1120] transition-colors cursor-pointer"
+          >
+            Área de cadastros
+          </button>
+        </div>
       </div>
     </footer>
   );

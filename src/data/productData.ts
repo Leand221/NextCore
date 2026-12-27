@@ -155,9 +155,9 @@ export const FAQ_ITEMS = [
       'Assim que o Mercado Pago confirma o pagamento (em segundos no Pix ou logo após a aprovação no cartão), a tela de compra libera automaticamente sua chave de licença vitalícia e o link para baixar o instalador do NextCore PDV.',
   },
   {
-    question: 'O teste grátis de 15 dias precisa de chave, cadastro ou cartão?',
+    question: 'O teste grátis de 15 dias precisa de chave ou cartão?',
     answer:
-      'Não. Ao clicar em "Teste grátis 15 dias", você vai direto para a página de download do programa teste, sem chave, sem formulário e sem cartão.',
+      'Não. Ao clicar em "Teste grátis 15 dias", você informa apenas seu nome e WhatsApp e já libera o download do programa teste sem chave e sem cartão.',
   },
   {
     question: 'Funciona com leitor de código de barras e impressora térmica?',

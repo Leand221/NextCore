@@ -4,16 +4,19 @@ import { Hero } from './components/Hero';
 import { ScreensShowcase } from './components/ScreensShowcase';
 import { CapabilitiesBento } from './components/CapabilitiesBento';
 import { SavingsCalculator } from './components/SavingsCalculator';
+import { TestimonialsSection } from './components/TestimonialsSection';
 import { PricingSection } from './components/PricingSection';
 import { FaqSection } from './components/FaqSection';
 import { Footer } from './components/Footer';
 import { TrialDownloadPage } from './components/TrialDownloadPage';
 import { CheckoutPage } from './components/CheckoutPage';
+import { AdminLeadsPage } from './components/AdminLeadsPage';
+import { LeadCaptureModal } from './components/LeadCaptureModal';
 import { LicenseLookupModal } from './components/LicenseLookupModal';
 import { LightboxModal } from './components/LightboxModal';
-import type { ConfigStatus } from './types';
+import type { ConfigStatus, LeadIntent } from './types';
 
-type RoutePath = '/' | '/teste' | '/comprar';
+type RoutePath = '/' | '/teste' | '/comprar' | '/admin';
 
 function readCurrentRoute(): { route: RoutePath; orderId: string | null } {
   const path = window.location.pathname;
@@ -21,6 +24,7 @@ function readCurrentRoute(): { route: RoutePath; orderId: string | null } {
   const rawOrder = params.get('order_id');
   const orderId = rawOrder && /^NC-[A-Z0-9]{6,16}$/i.test(rawOrder) ? rawOrder.toUpperCase() : null;
 
+  if (path === '/admin') return { route: '/admin', orderId: null };
   if (path === '/teste') return { route: '/teste', orderId: null };
   if (path === '/comprar' || orderId) return { route: '/comprar', orderId };
   return { route: '/', orderId: null };
@@ -44,6 +48,17 @@ export default function App() {
     alt: string;
     caption: string;
   } | null>(null);
+
+  // Quick lead capture (name + phone) before buy or free trial download
+  const [leadModal, setLeadModal] = useState<{ open: boolean; intent: LeadIntent }>({
+    open: false,
+    intent: 'trial',
+  });
+  const [leadContact, setLeadContact] = useState<{ name: string; phone: string }>({
+    name: '',
+    phone: '',
+  });
+  const [trialUnlocked, setTrialUnlocked] = useState(false);
 
   useEffect(() => {
     fetch('/api/config/status')
@@ -103,36 +118,70 @@ export default function App() {
     }
   }, [route]);
 
+  const requestBuyFlow = useCallback(() => {
+    setLeadModal({ open: true, intent: 'buy' });
+  }, []);
+
+  const requestTrialFlow = useCallback(() => {
+    if (trialUnlocked) {
+      navigateTo('/teste');
+      return;
+    }
+    setLeadModal({ open: true, intent: 'trial' });
+  }, [trialUnlocked, navigateTo]);
+
+  const handleLeadSuccess = useCallback(
+    (lead: { name: string; phone: string; intent: LeadIntent }) => {
+      setLeadContact({ name: lead.name, phone: lead.phone });
+      setLeadModal((prev) => ({ ...prev, open: false }));
+      if (lead.intent === 'trial') {
+        setTrialUnlocked(true);
+        navigateTo('/teste');
+      } else {
+        navigateTo('/comprar', null);
+      }
+    },
+    [navigateTo]
+  );
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
       <Navbar
         darkTop={route === '/'}
         onNavigateHome={navigateHome}
-        onBuyClick={() => navigateTo('/comprar', null)}
+        onBuyClick={requestBuyFlow}
       />
 
       <main className="flex-1">
+        {route === '/admin' && (
+          <AdminLeadsPage onBackHome={() => navigateHome()} />
+        )}
+
         {route === '/teste' && (
           <TrialDownloadPage
             hasBinaryInstaller={config.hasBinaryInstaller}
+            downloadUnlocked={trialUnlocked}
+            onRequestDownloadGate={() => setLeadModal({ open: true, intent: 'trial' })}
             onBackHome={() => navigateHome()}
-            onGoToBuy={() => navigateTo('/comprar', null)}
+            onGoToBuy={requestBuyFlow}
           />
         )}
 
         {route === '/comprar' && (
           <CheckoutPage
             initialOrderId={checkoutOrderId}
+            initialName={leadContact.name}
+            initialPhone={leadContact.phone}
             onBackHome={() => navigateHome()}
-            onGoToTrial={() => navigateTo('/teste')}
+            onGoToTrial={requestTrialFlow}
           />
         )}
 
         {route === '/' && (
           <>
             <Hero
-              onBuyClick={() => navigateTo('/comprar', null)}
-              onTrialPageClick={() => navigateTo('/teste')}
+              onBuyClick={requestBuyFlow}
+              onTrialPageClick={requestTrialFlow}
               onInspectImage={(src, alt, caption) => setLightboxImage({ src, alt, caption })}
             />
 
@@ -140,13 +189,15 @@ export default function App() {
               onInspectImage={(src, alt, caption) => setLightboxImage({ src, alt, caption })}
             />
 
-            <CapabilitiesBento onBuyClick={() => navigateTo('/comprar', null)} />
+            <CapabilitiesBento onBuyClick={requestBuyFlow} />
 
-            <SavingsCalculator onBuyClick={() => navigateTo('/comprar', null)} />
+            <SavingsCalculator onBuyClick={requestBuyFlow} />
+
+            <TestimonialsSection onTrialPageClick={requestTrialFlow} />
 
             <PricingSection
-              onBuyClick={() => navigateTo('/comprar', null)}
-              onTrialPageClick={() => navigateTo('/teste')}
+              onBuyClick={requestBuyFlow}
+              onTrialPageClick={requestTrialFlow}
               onLookupClick={() => setLookupOpen(true)}
             />
 
@@ -158,9 +209,19 @@ export default function App() {
       <Footer
         supportEmail={config.supportEmail}
         onNavigateHome={navigateHome}
-        onBuyClick={() => navigateTo('/comprar', null)}
-        onTrialPageClick={() => navigateTo('/teste')}
+        onBuyClick={requestBuyFlow}
+        onTrialPageClick={requestTrialFlow}
         onLookupClick={() => setLookupOpen(true)}
+        onAdminClick={() => navigateTo('/admin')}
+      />
+
+      <LeadCaptureModal
+        open={leadModal.open}
+        intent={leadModal.intent}
+        initialName={leadContact.name}
+        initialPhone={leadContact.phone}
+        onClose={() => setLeadModal((prev) => ({ ...prev, open: false }))}
+        onSuccess={handleLeadSuccess}
       />
 
       <LicenseLookupModal

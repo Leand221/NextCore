@@ -56,7 +56,7 @@ export function PricingSection({
 
               <div className="mt-7 pt-6 border-t border-slate-200 space-y-3">
                 {[
-                  'Download direto, sem chave e sem cadastro',
+                  'Download liberado com nome e WhatsApp',
                   'Não exige cartão de crédito',
                   'Todos os módulos liberados por 15 dias',
                   'Ative a promoção de R$ 49,99 quando quiser',

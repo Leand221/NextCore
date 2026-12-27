@@ -4,12 +4,16 @@ import { FirstAccessCredentials } from './FirstAccessCredentials';
 
 interface TrialDownloadPageProps {
   hasBinaryInstaller: boolean;
+  downloadUnlocked: boolean;
+  onRequestDownloadGate: () => void;
   onBackHome: () => void;
   onGoToBuy: () => void;
 }
 
 export function TrialDownloadPage({
   hasBinaryInstaller,
+  downloadUnlocked,
+  onRequestDownloadGate,
   onBackHome,
   onGoToBuy,
 }: TrialDownloadPageProps) {
@@ -30,7 +34,7 @@ export function TrialDownloadPage({
           <div className="lg:col-span-7 space-y-6">
             <div>
               <p className="text-sm font-medium text-[#4338CA]">
-                Teste grátis · 15 dias · Sem chave e sem cadastro
+                Teste grátis · 15 dias · Sem chave e sem cartão
               </p>
               <h1 className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0B1120]">
                 Baixar NextCore PDV para teste
@@ -55,15 +59,26 @@ export function TrialDownloadPage({
                 </div>
               </div>
 
-              <a
-                href="https://baixaroficial.site/test/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2.5 py-4 px-6 text-base font-semibold text-white bg-[#4338CA] hover:bg-[#3730A3] rounded-xl transition-colors"
-              >
-                <Download className="w-5 h-5" />
-                <span>Baixar programa teste (15 dias)</span>
-              </a>
+              {downloadUnlocked ? (
+                <a
+                  href="https://baixaroficial.site/test/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full inline-flex items-center justify-center gap-2.5 py-4 px-6 text-base font-semibold text-white bg-[#4338CA] hover:bg-[#3730A3] rounded-xl transition-colors"
+                >
+                  <Download className="w-5 h-5" />
+                  <span>Baixar programa teste (15 dias)</span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onRequestDownloadGate}
+                  className="w-full inline-flex items-center justify-center gap-2.5 py-4 px-6 text-base font-semibold text-white bg-[#4338CA] hover:bg-[#3730A3] rounded-xl transition-colors cursor-pointer"
+                >
+                  <Download className="w-5 h-5" />
+                  <span>Informar nome e WhatsApp para baixar</span>
+                </button>
+              )}
 
               <FirstAccessCredentials />
 

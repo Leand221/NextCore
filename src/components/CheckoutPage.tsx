@@ -19,19 +19,23 @@ import { FirstAccessCredentials } from './FirstAccessCredentials';
 
 interface CheckoutPageProps {
   initialOrderId?: string | null;
+  initialName?: string;
+  initialPhone?: string;
   onBackHome: () => void;
   onGoToTrial: () => void;
 }
 
 export function CheckoutPage({
   initialOrderId,
+  initialName = '',
+  initialPhone = '',
   onBackHome,
   onGoToTrial,
 }: CheckoutPageProps) {
-  const [name, setName] = useState('');
+  const [name, setName] = useState(initialName);
   const [businessName, setBusinessName] = useState('');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState(initialPhone);
   const [document, setDocument] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('pix');
 

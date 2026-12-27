@@ -61,7 +61,7 @@ export function TrialDownloadPage({
 
               {downloadUnlocked ? (
                 <a
-                  href="https://baixaroficial.site/test/"
+                  href="/api/download/trial"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full inline-flex items-center justify-center gap-2.5 py-4 px-6 text-base font-semibold text-white bg-[#4338CA] hover:bg-[#3730A3] rounded-xl transition-colors"

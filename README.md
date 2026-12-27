@@ -37,7 +37,9 @@ Adicione as variáveis abaixo no painel de **Variáveis de Ambiente** do aplicat
 | `INSTALLER_DOWNLOAD_URL` | Recomendado | Link HTTPS direto do instalador Windows (`.exe`) pago |
 | `TRIAL_INSTALLER_DOWNLOAD_URL` | Opcional | Link HTTPS direto do instalador de teste de 15 dias (se vazio, usa `INSTALLER_DOWNLOAD_URL`) |
 | `SUPPORT_EMAIL` | Opcional | E-mail de suporte exibido no rodapé e comprovante |
+| `ADMIN_PASSCODE` | Recomendado | Senha da área privada de cadastros (`/admin`) |
 
+> **Pasta `public/` na Hostinger:** qualquer arquivo enviado para a pasta `public/` no servidor (via Gerenciador de Arquivos, FTP ou GitHub) fica acessível diretamente em `https://seudominio.com.br/<nome-do-arquivo>`, sem precisar rodar um novo build. Arquivos privados (como o instalador pago `.exe`) devem ficar na pasta `installers/` ou em um link controlado via `INSTALLER_DOWNLOAD_URL`.
 > **Dica para o instalador `.exe`:** o GitHub limita arquivos a 100 MB. Prefira hospedar o `.exe` externamente (ex.: Cloudflare R2, S3, subpasta estática ou link direto HTTPS) e preencher `INSTALLER_DOWNLOAD_URL` e `TRIAL_INSTALLER_DOWNLOAD_URL`. Se o arquivo for pequeno, você também pode colocar `NextCore-PDV-Setup.exe` e `NextCore-PDV-Teste-Setup.exe` dentro da pasta `installers/`.
 
 ### 4. Configurar o Webhook no Mercado Pago

@@ -1426,8 +1426,12 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
+    const publicPath = path.resolve(__dirname, 'public');
     const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
+    if (fs.existsSync(publicPath)) {
+      app.use(express.static(publicPath, { dotfiles: 'ignore', index: false }));
+    }
+    app.use(express.static(distPath, { dotfiles: 'ignore' }));
     app.get('*', (_req: Request, res: Response) => {
       res.sendFile(path.resolve(distPath, 'index.html'));
     });

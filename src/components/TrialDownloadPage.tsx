@@ -1,5 +1,18 @@
-import { ArrowLeft, ArrowRight, Check, Download, Monitor, ShieldCheck, Wifi } from 'lucide-react';
-import { SCREENSHOTS } from '../data/productData';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Download,
+  MessageCircle,
+  Monitor,
+  ShieldCheck,
+  Wifi,
+} from 'lucide-react';
+import {
+  buildSupportWhatsAppUrl,
+  SCREENSHOTS,
+  SUPPORT_WHATSAPP_DISPLAY,
+} from '../data/productData';
 import { FirstAccessCredentials } from './FirstAccessCredentials';
 
 interface TrialDownloadPageProps {
@@ -118,6 +131,32 @@ export function TrialDownloadPage({
                 <ShieldCheck className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
                 <span>Dados salvos localmente no computador da loja.</span>
               </div>
+            </div>
+
+            <div className="rounded-2xl bg-emerald-50/80 border border-emerald-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-bold text-emerald-950">
+                  Dúvidas na instalação ou no teste grátis?
+                </p>
+                <p className="mt-0.5 text-sm text-emerald-900/80">
+                  Fale direto no nosso WhatsApp{' '}
+                  <span className="font-mono tabular-nums font-semibold">
+                    {SUPPORT_WHATSAPP_DISPLAY}
+                  </span>{' '}
+                  para receber suporte rápido.
+                </p>
+              </div>
+              <a
+                href={buildSupportWhatsAppUrl(
+                  'Olá! Estou testando o NextCore PDV (15 dias grátis) e tenho uma dúvida na instalação.'
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>Chamar no WhatsApp</span>
+              </a>
             </div>
           </div>
 

@@ -1,3 +1,6 @@
+import { MessageCircle } from 'lucide-react';
+import { buildSupportWhatsAppUrl, SUPPORT_WHATSAPP_DISPLAY } from '../data/productData';
+
 interface FooterProps {
   supportEmail: string;
   onNavigateHome: (sectionId?: string) => void;
@@ -31,6 +34,15 @@ export function Footer({
           <p className="mt-1 text-xs text-slate-500">
             Suporte: {supportEmail}
           </p>
+          <a
+            href={buildSupportWhatsAppUrl('Olá! Preciso de suporte sobre o NextCore PDV.')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-600 transition-colors"
+          >
+            <MessageCircle className="w-3.5 h-3.5" />
+            <span>WhatsApp: {SUPPORT_WHATSAPP_DISPLAY}</span>
+          </a>
         </div>
 
         <nav className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-slate-600">
@@ -85,6 +97,14 @@ export function Footer({
           >
             Recuperar licença
           </button>
+          <a
+            href={buildSupportWhatsAppUrl('Olá! Tenho uma dúvida sobre o NextCore PDV.')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-emerald-700 hover:text-emerald-600 transition-colors"
+          >
+            WhatsApp
+          </a>
         </nav>
       </div>
 

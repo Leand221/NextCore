@@ -1,6 +1,10 @@
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
-import { FAQ_ITEMS } from '../data/productData';
+import { ChevronDown, MessageCircle } from 'lucide-react';
+import {
+  buildSupportWhatsAppUrl,
+  FAQ_ITEMS,
+  SUPPORT_WHATSAPP_DISPLAY,
+} from '../data/productData';
 
 export function FaqSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
@@ -43,6 +47,30 @@ export function FaqSection() {
               </div>
             );
           })}
+        </div>
+
+        <div className="mt-10 rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p className="text-base font-bold text-[#0B1120]">Ainda ficou com alguma dúvida?</p>
+            <p className="mt-0.5 text-sm text-slate-600">
+              Chame nosso suporte no WhatsApp{' '}
+              <span className="font-mono tabular-nums font-semibold text-[#0B1120]">
+                {SUPPORT_WHATSAPP_DISPLAY}
+              </span>
+              .
+            </p>
+          </div>
+          <a
+            href={buildSupportWhatsAppUrl(
+              'Olá! Vi as dúvidas frequentes no site e quero falar sobre o NextCore PDV.'
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors whitespace-nowrap shrink-0"
+          >
+            <MessageCircle className="w-4 h-4" />
+            <span>Falar no WhatsApp</span>
+          </a>
         </div>
       </div>
     </section>

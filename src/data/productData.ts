@@ -195,3 +195,10 @@ export function formatDatePtBr(iso: string): string {
     year: 'numeric',
   });
 }
+
+export const SUPPORT_WHATSAPP_NUMBER = '5567996749897';
+export const SUPPORT_WHATSAPP_DISPLAY = '(67) 99674-9897';
+
+export function buildSupportWhatsAppUrl(message: string): string {
+  return `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}

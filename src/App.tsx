@@ -14,6 +14,7 @@ import { AdminLeadsPage } from './components/AdminLeadsPage';
 import { LeadCaptureModal } from './components/LeadCaptureModal';
 import { LicenseLookupModal } from './components/LicenseLookupModal';
 import { LightboxModal } from './components/LightboxModal';
+import { WhatsAppFloatingButton } from './components/WhatsAppFloatingButton';
 import type { ConfigStatus, LeadIntent } from './types';
 
 type RoutePath = '/' | '/teste' | '/comprar' | '/admin';
@@ -234,6 +235,12 @@ export default function App() {
         image={lightboxImage}
         onClose={() => setLightboxImage(null)}
       />
+
+      {route !== '/admin' && (
+        <WhatsAppFloatingButton
+          context={route === '/teste' ? 'trial' : route === '/comprar' ? 'buy' : 'home'}
+        />
+      )}
     </div>
   );
 }

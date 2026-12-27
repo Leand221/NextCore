@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
+  Check,
+  Copy,
   Download,
   ExternalLink,
   Loader2,
@@ -50,6 +52,17 @@ export function AdminLeadsPage({ onBackHome }: AdminLeadsPageProps) {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [intentFilter, setIntentFilter] = useState<'all' | LeadIntent>('all');
+  const [copiedLicenseId, setCopiedLicenseId] = useState<string | null>(null);
+
+  const handleCopyLicense = async (licenseKey: string, leadId: string) => {
+    try {
+      await navigator.clipboard.writeText(licenseKey);
+      setCopiedLicenseId(leadId);
+      window.setTimeout(() => setCopiedLicenseId((prev) => (prev === leadId ? null : prev)), 1800);
+    } catch {
+      // Ignore if clipboard access is blocked
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -75,11 +88,19 @@ export function AdminLeadsPage({ onBackHome }: AdminLeadsPageProps) {
     setLeadsError('');
     try {
       const res = await fetch('/api/admin/leads', {
+        cache: 'no-store',
         headers: { Authorization: `Bearer ${authToken}` },
       });
       if (res.status === 401) {
         setToken(null);
         setAuthError('Sessão expirada. Informe a senha novamente.');
+        return;
+      }
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setLeadsError(
+          `O servidor retornou uma resposta inesperada (HTTP ${res.status}). Verifique se o Node.js (server.js) está ativo na Hostinger.`
+        );
         return;
       }
       const data = (await res.json()) as AdminLeadsResponse & { error?: string };
@@ -195,20 +216,37 @@ export function AdminLeadsPage({ onBackHome }: AdminLeadsPageProps) {
       if (intentFilter !== 'all' && lead.intent !== intentFilter) return false;
       if (!term) return true;
       const matchesName = lead.name.toLowerCase().includes(term);
+      const matchesEmail = (lead.email || '').toLowerCase().includes(term);
+      const matchesLicense = (lead.licenseKey || '').toLowerCase().includes(term);
+      const matchesOrder = (lead.orderId || '').toLowerCase().includes(term);
       const matchesPhone =
         lead.phone.toLowerCase().includes(term) ||
         (termDigits.length >= 3 && lead.phone.replace(/\D/g, '').includes(termDigits));
-      return matchesName || matchesPhone;
+      return matchesName || matchesEmail || matchesLicense || matchesOrder || matchesPhone;
     });
   }, [leadsData.leads, searchTerm, intentFilter]);
 
   const handleExportCsv = () => {
-    const header = ['Data', 'Nome', 'Telefone', 'Interesse'];
+    const header = ['Data', 'Nome', 'Telefone', 'E-mail', 'Origem', 'Status', 'Pedido', 'Licença'];
     const rows = filteredLeads.map((lead: LeadItem) => [
       csvSafeCell(new Date(lead.createdAt).toLocaleString('pt-BR')),
       csvSafeCell(lead.name),
       csvSafeCell(lead.phone),
+      csvSafeCell(lead.email || ''),
       csvSafeCell(lead.intent === 'buy' ? 'Comprar' : 'Teste grátis'),
+      csvSafeCell(
+        lead.orderStatus === 'paid'
+          ? 'Pago'
+          : lead.orderStatus === 'pending'
+          ? 'Aguardando'
+          : lead.orderStatus === 'rejected'
+          ? 'Recusado'
+          : lead.orderStatus === 'cancelled'
+          ? 'Cancelado'
+          : ''
+      ),
+      csvSafeCell(lead.orderId || ''),
+      csvSafeCell(lead.licenseKey || ''),
     ]);
     const csvContent = [header.map(csvSafeCell).join(';'), ...rows.map((r) => r.join(';'))].join(
       '\n'
@@ -377,7 +415,7 @@ export function AdminLeadsPage({ onBackHome }: AdminLeadsPageProps) {
                     type="text"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder="Buscar por nome ou telefone"
+                    placeholder="Buscar por nome, telefone, e-mail ou licença"
                     className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:border-[#4338CA] focus:ring-2 focus:ring-[#4338CA]/15"
                   />
                 </div>
@@ -429,7 +467,9 @@ export function AdminLeadsPage({ onBackHome }: AdminLeadsPageProps) {
                         <th className="py-3 px-4">Data</th>
                         <th className="py-3 px-4">Nome</th>
                         <th className="py-3 px-4">Telefone</th>
+                        <th className="py-3 px-4">E-mail</th>
                         <th className="py-3 px-4">Origem</th>
+                        <th className="py-3 px-4">Licença</th>
                         <th className="py-3 px-4 text-right">Ações</th>
                       </tr>
                     </thead>
@@ -447,22 +487,52 @@ export function AdminLeadsPage({ onBackHome }: AdminLeadsPageProps) {
                                 minute: '2-digit',
                               })}
                             </td>
-                            <td className="py-3 px-4 font-semibold text-[#0B1120]">
+                            <td className="py-3 px-4 font-semibold text-[#0B1120] whitespace-nowrap">
                               {lead.name}
                             </td>
                             <td className="py-3 px-4 font-mono tabular-nums text-slate-700 whitespace-nowrap">
                               {lead.phone}
                             </td>
+                            <td className="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">
+                              {lead.email || <span className="text-slate-300">—</span>}
+                            </td>
                             <td className="py-3 px-4 whitespace-nowrap">
                               <span
                                 className={
-                                  lead.intent === 'buy'
+                                  lead.orderStatus === 'paid'
                                     ? 'text-xs font-semibold text-emerald-700'
+                                    : lead.intent === 'buy'
+                                    ? 'text-xs font-semibold text-amber-700'
                                     : 'text-xs font-semibold text-[#4338CA]'
                                 }
                               >
-                                {lead.intent === 'buy' ? 'Comprar' : 'Teste grátis'}
+                                {lead.orderStatus === 'paid'
+                                  ? 'Pago'
+                                  : lead.orderStatus === 'pending'
+                                  ? 'Aguardando pix/pgto'
+                                  : lead.intent === 'buy'
+                                  ? 'Comprar'
+                                  : 'Teste grátis'}
                               </span>
+                            </td>
+                            <td className="py-3 px-4 whitespace-nowrap">
+                              {lead.licenseKey ? (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleCopyLicense(lead.licenseKey!, lead.id)}
+                                  title="Copiar chave de licença"
+                                  className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#0B1120] hover:text-[#4338CA] cursor-pointer"
+                                >
+                                  <span>{lead.licenseKey}</span>
+                                  {copiedLicenseId === lead.id ? (
+                                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                  ) : (
+                                    <Copy className="w-3.5 h-3.5 text-slate-400" />
+                                  )}
+                                </button>
+                              ) : (
+                                <span className="text-xs text-slate-300">—</span>
+                              )}
                             </td>
                             <td className="py-3 px-4 text-right whitespace-nowrap">
                               <div className="inline-flex items-center gap-2">
@@ -477,15 +547,17 @@ export function AdminLeadsPage({ onBackHome }: AdminLeadsPageProps) {
                                     <ExternalLink className="w-3 h-3" />
                                   </a>
                                 )}
-                                <button
-                                  type="button"
-                                  onClick={() => void handleDeleteLead(lead.id)}
-                                  disabled={deletingId === lead.id}
-                                  aria-label={`Excluir cadastro de ${lead.name}`}
-                                  className="inline-flex items-center justify-center w-8 h-8 rounded-md text-slate-400 hover:text-rose-700 hover:bg-rose-50 disabled:opacity-50 transition-colors cursor-pointer"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
+                                {!lead.id.startsWith('ORD-') && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleDeleteLead(lead.id)}
+                                    disabled={deletingId === lead.id}
+                                    aria-label={`Excluir cadastro de ${lead.name}`}
+                                    className="inline-flex items-center justify-center w-8 h-8 rounded-md text-slate-400 hover:text-rose-700 hover:bg-rose-50 disabled:opacity-50 transition-colors cursor-pointer"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                )}
                               </div>
                             </td>
                           </tr>

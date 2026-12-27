@@ -89,6 +89,10 @@ export interface LeadItem {
   id: string;
   name: string;
   phone: string;
+  email?: string;
+  orderId?: string;
+  licenseKey?: string;
+  orderStatus?: OrderStatus;
   intent: LeadIntent;
   createdAt: string;
 }

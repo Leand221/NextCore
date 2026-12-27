@@ -16,7 +16,9 @@ const TRIAL_DAYS = 15;
 const PRODUCT_NAME = 'NextCore PDV — Licença Vitalícia';
 const INSTALLER_FILENAME = 'NextCore-PDV-Setup.exe';
 
-const DATA_DIR = path.resolve(__dirname, 'data');
+const DATA_DIR = (process.env.DATA_DIR || '').trim()
+  ? path.resolve((process.env.DATA_DIR || '').trim())
+  : path.resolve(__dirname, 'data');
 const STORE_PATH = path.resolve(DATA_DIR, 'store.json');
 const INSTALLERS_DIR = path.resolve(__dirname, 'installers');
 
@@ -80,6 +82,10 @@ interface LeadRecord {
   id: string;
   name: string;
   phone: string;
+  email?: string;
+  orderId?: string;
+  licenseKey?: string;
+  orderStatus?: OrderStatus;
   intent: 'trial' | 'buy';
   createdAt: string;
 }
@@ -119,20 +125,129 @@ function ensureStore(): StoreData {
   }
 }
 
-function saveStore(store: StoreData): void {
+function saveStore(target: StoreData): boolean {
+  const serialized = JSON.stringify(target, null, 2);
   try {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
     const tmpPath = `${STORE_PATH}.${crypto.randomBytes(4).toString('hex')}.tmp`;
-    fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), 'utf8');
+    fs.writeFileSync(tmpPath, serialized, 'utf8');
     fs.renameSync(tmpPath, STORE_PATH);
+    return true;
   } catch (err) {
-    console.error('Aviso: não foi possível gravar data/store.json:', err);
+    console.warn('Aviso: renameSync falhou ao gravar store.json, tentando gravação direta:', err);
+    try {
+      fs.writeFileSync(STORE_PATH, serialized, 'utf8');
+      return true;
+    } catch (directErr) {
+      console.error('Erro crítico: não foi possível gravar data/store.json:', directErr);
+      return false;
+    }
   }
 }
 
 const store = ensureStore();
+
+function syncStoreFromDisk(): void {
+  try {
+    if (!fs.existsSync(STORE_PATH)) return;
+    const raw = fs.readFileSync(STORE_PATH, 'utf8');
+    const parsed = JSON.parse(raw) as Partial<StoreData>;
+    if (Array.isArray(parsed.leads)) store.leads = parsed.leads;
+    if (Array.isArray(parsed.orders)) store.orders = parsed.orders;
+    if (Array.isArray(parsed.trials)) store.trials = parsed.trials;
+    if (Array.isArray(parsed.testimonials)) store.testimonials = parsed.testimonials;
+    if (typeof parsed.adminPasscodeHash === 'string' && parsed.adminPasscodeHash.includes(':')) {
+      store.adminPasscodeHash = parsed.adminPasscodeHash;
+    }
+  } catch (err) {
+    console.error('Aviso: erro ao sincronizar store.json do disco:', err);
+  }
+}
+
+function recordLead(
+  name: string,
+  phone: string,
+  intent: 'trial' | 'buy',
+  extra?: {
+    email?: string;
+    orderId?: string;
+    licenseKey?: string;
+    orderStatus?: OrderStatus;
+  }
+): { record: LeadRecord; saved: boolean } {
+  syncStoreFromDisk();
+  const cleanName = sanitizeText(name, 80);
+  const cleanPhone = sanitizeText(phone, 25);
+  const phoneDigits = cleanPhone.replace(/\D/g, '');
+  const cleanEmail = extra?.email ? normalizeEmail(extra.email) : undefined;
+  const cleanOrderId = extra?.orderId ? sanitizeText(extra.orderId, 40).toUpperCase() : undefined;
+  const cleanLicenseKey = extra?.licenseKey ? sanitizeText(extra.licenseKey, 64).toUpperCase() : undefined;
+  const cleanOrderStatus = extra?.orderStatus;
+  const tenMinutesAgo = Date.now() - 10 * 60 * 1000;
+
+  // Prefer matching an existing lead by orderId first, then recent phone+intent (or same email on paid update)
+  const existing =
+    (cleanOrderId
+      ? store.leads.find((l) => l.orderId && l.orderId.toUpperCase() === cleanOrderId)
+      : undefined) ||
+    store.leads.find(
+      (l) =>
+        l.intent === intent &&
+        phoneDigits.length >= 8 &&
+        l.phone.replace(/\D/g, '') === phoneDigits &&
+        (new Date(l.createdAt).getTime() >= tenMinutesAgo ||
+          (cleanOrderStatus === 'paid' && !l.licenseKey))
+    );
+
+  if (existing) {
+    let changed = false;
+    if (cleanName.length >= 2 && existing.name !== cleanName) {
+      existing.name = cleanName;
+      changed = true;
+    }
+    if (cleanEmail && existing.email !== cleanEmail) {
+      existing.email = cleanEmail;
+      changed = true;
+    }
+    if (cleanOrderId && existing.orderId !== cleanOrderId) {
+      existing.orderId = cleanOrderId;
+      changed = true;
+    }
+    if (cleanLicenseKey && existing.licenseKey !== cleanLicenseKey) {
+      existing.licenseKey = cleanLicenseKey;
+      changed = true;
+    }
+    if (cleanOrderStatus && existing.orderStatus !== cleanOrderStatus) {
+      existing.orderStatus = cleanOrderStatus;
+      changed = true;
+    }
+    if (changed) {
+      return { record: existing, saved: saveStore(store) };
+    }
+    return { record: existing, saved: true };
+  }
+
+  const record: LeadRecord = {
+    id: `LD-${crypto.randomBytes(5).toString('hex').toUpperCase()}`,
+    name: cleanName,
+    phone: cleanPhone,
+    email: cleanEmail,
+    orderId: cleanOrderId,
+    licenseKey: cleanLicenseKey,
+    orderStatus: cleanOrderStatus,
+    intent,
+    createdAt: new Date().toISOString(),
+  };
+
+  store.leads.unshift(record);
+  if (store.leads.length > 1000) {
+    store.leads = store.leads.slice(0, 1000);
+  }
+  const saved = saveStore(store);
+  return { record, saved };
+}
 
 function getMpAccessToken(): string {
   return (process.env.MERCADOPAGO_ACCESS_TOKEN || '').trim();
@@ -357,6 +472,14 @@ function approveOrder(order: OrderRecord, mpPaymentId?: string): void {
   }
   order.updatedAt = new Date().toISOString();
   saveStore(store);
+  if (order.customer?.name && order.customer?.phone) {
+    recordLead(order.customer.name, order.customer.phone, 'buy', {
+      email: order.customer.email,
+      orderId: order.orderId,
+      licenseKey: order.licenseKey,
+      orderStatus: 'paid',
+    });
+  }
 }
 
 // Simple in-memory rate limiter
@@ -621,6 +744,13 @@ async function startServer() {
 
     const { customer } = validated;
     const orderId = generateOrderId();
+    if (customer.name.length >= 2 && customer.phone.replace(/\D/g, '').length >= 8) {
+      recordLead(customer.name, customer.phone, 'buy', {
+        email: customer.email,
+        orderId,
+        orderStatus: 'pending',
+      });
+    }
     const nowIso = new Date().toISOString();
     const expiresIso = new Date(Date.now() + 30 * 60 * 1000).toISOString();
 
@@ -734,6 +864,13 @@ async function startServer() {
 
     const { customer } = validated;
     const orderId = generateOrderId();
+    if (customer.name.length >= 2 && customer.phone.replace(/\D/g, '').length >= 8) {
+      recordLead(customer.name, customer.phone, 'buy', {
+        email: customer.email,
+        orderId,
+        orderStatus: 'pending',
+      });
+    }
     const nowIso = new Date().toISOString();
     const baseUrl = getAppBaseUrl(req);
 
@@ -1209,24 +1346,20 @@ async function startServer() {
       return;
     }
 
-    const record: LeadRecord = {
-      id: `LD-${crypto.randomBytes(5).toString('hex').toUpperCase()}`,
-      name,
-      phone,
-      intent,
-      createdAt: new Date().toISOString(),
-    };
-
-    store.leads.unshift(record);
-    if (store.leads.length > 1000) {
-      store.leads = store.leads.slice(0, 1000);
+    const { record, saved } = recordLead(name, phone, intent);
+    if (!saved) {
+      res.status(500).json({
+        error: 'Não foi possível gravar seu cadastro no servidor agora. Tente novamente.',
+      });
+      return;
     }
-    saveStore(store);
 
     res.status(201).json({ lead: record });
   });
 
   app.get('/api/admin/status', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    syncStoreFromDisk();
     const needsSetup = getEnvAdminPasscode().length === 0 && !store.adminPasscodeHash;
     res.json({ needsSetup });
   });
@@ -1276,13 +1409,74 @@ async function startServer() {
   });
 
   app.get('/api/admin/leads', requireAdminAuth, (_req: Request, res: Response) => {
-    const leads = store.leads.map((l) => ({
-      id: l.id,
-      name: l.name,
-      phone: l.phone,
-      intent: l.intent,
-      createdAt: l.createdAt,
-    }));
+    res.setHeader('Cache-Control', 'no-store');
+    syncStoreFromDisk();
+
+    const leads: LeadRecord[] = store.leads.map((l) => {
+      const phoneDigits = l.phone.replace(/\D/g, '');
+      const matchedOrder =
+        (l.orderId
+          ? store.orders.find((o) => o.orderId.toUpperCase() === l.orderId?.toUpperCase())
+          : undefined) ||
+        (l.email
+          ? store.orders.find(
+              (o) => o.status === 'paid' && o.customer.email === l.email
+            ) || store.orders.find((o) => o.customer.email === l.email)
+          : undefined) ||
+        (l.intent === 'buy' && phoneDigits.length >= 8
+          ? store.orders.find(
+              (o) => o.status === 'paid' && (o.customer?.phone || '').replace(/\D/g, '') === phoneDigits
+            ) ||
+            store.orders.find((o) => (o.customer?.phone || '').replace(/\D/g, '') === phoneDigits)
+          : undefined);
+
+      return {
+        id: l.id,
+        name: l.name,
+        phone: l.phone,
+        email: l.email || matchedOrder?.customer?.email || undefined,
+        orderId: l.orderId || matchedOrder?.orderId || undefined,
+        licenseKey:
+          l.licenseKey || (matchedOrder?.status === 'paid' ? matchedOrder.licenseKey : undefined),
+        orderStatus: l.orderStatus || matchedOrder?.status || undefined,
+        intent: l.intent,
+        createdAt: l.createdAt,
+      };
+    });
+
+    // Include any checkout orders whose orderId/phone is not already present in leads
+    const knownOrderIds = new Set(
+      leads.map((l) => (l.orderId || '').toUpperCase()).filter(Boolean)
+    );
+    const knownBuyDigits = new Set(
+      leads
+        .filter((l) => l.intent === 'buy')
+        .map((l) => l.phone.replace(/\D/g, ''))
+        .filter((d) => d.length >= 8)
+    );
+
+    for (const order of store.orders) {
+      const orderDigits = (order.customer?.phone || '').replace(/\D/g, '');
+      const hasOrder = knownOrderIds.has(order.orderId.toUpperCase());
+      const hasPhone = orderDigits.length >= 8 && knownBuyDigits.has(orderDigits);
+      if (!hasOrder && !hasPhone) {
+        knownOrderIds.add(order.orderId.toUpperCase());
+        if (orderDigits.length >= 8) knownBuyDigits.add(orderDigits);
+        leads.push({
+          id: `ORD-${order.orderId}`,
+          name: order.customer.name || 'Cliente',
+          phone: order.customer.phone || '',
+          email: order.customer.email || undefined,
+          orderId: order.orderId,
+          licenseKey: order.status === 'paid' ? order.licenseKey : undefined,
+          orderStatus: order.status,
+          intent: 'buy',
+          createdAt: order.createdAt,
+        });
+      }
+    }
+
+    leads.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     const trialLeads = leads.filter((l) => l.intent === 'trial').length;
     const buyLeads = leads.filter((l) => l.intent === 'buy').length;
@@ -1298,6 +1492,7 @@ async function startServer() {
   });
 
   app.delete('/api/admin/leads/:id', requireAdminAuth, (req: Request, res: Response) => {
+    syncStoreFromDisk();
     const id = sanitizeText(req.params.id, 30).toUpperCase();
     const index = store.leads.findIndex((l) => l.id.toUpperCase() === id);
     if (index === -1) {
@@ -1305,7 +1500,11 @@ async function startServer() {
       return;
     }
     store.leads.splice(index, 1);
-    saveStore(store);
+    const saved = saveStore(store);
+    if (!saved) {
+      res.status(500).json({ error: 'Não foi possível salvar a alteração no servidor.' });
+      return;
+    }
     res.json({ ok: true });
   });
 
